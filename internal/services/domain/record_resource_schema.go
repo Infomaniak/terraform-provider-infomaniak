@@ -1,6 +1,9 @@
 package domain
 
 import (
+	"fmt"
+	"strings"
+
 	"terraform-provider-infomaniak/internal/apis/domain"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
@@ -37,7 +40,7 @@ func getRecordResourceSchema() schema.Schema {
 			},
 			"type": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The type of the Record.",
+				MarkdownDescription: fmt.Sprintf("The type of the Record. One of: %s.", strings.Join(domain.RecordTypes, ", ")),
 				Validators: []validator.String{
 					stringvalidator.OneOf(domain.RecordTypes...),
 				},
@@ -74,8 +77,9 @@ func getRecordResourceSchema() schema.Schema {
 				},
 			},
 			"data": schema.SingleNestedAttribute{
-				Description: "Components of a DNS record.",
-				Optional:    true,
+				Description:         "Components of a DNS record. This field conflicts with the target field (i.e., cannot be set at the same time).",
+				MarkdownDescription: "Components of a DNS record. This field conflicts with the `target` field (i.e., cannot be set at the same time).",
+				Optional:            true,
 				Validators: []validator.Object{
 					objectvalidator.All(
 						objectvalidator.ConflictsWith(path.MatchRoot("target")),
@@ -84,89 +88,89 @@ func getRecordResourceSchema() schema.Schema {
 				Attributes: map[string]schema.Attribute{
 					"ip": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "IP for the record",
+						MarkdownDescription: "IP address of the record. Relevant for record types: A, AAAA.",
 					},
 					// For MX, SRV, TLSA, SMIMEA, SSHFP
 					"priority": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The priority/usage/weight of the Record (MX, SRV, TLSA, SMIMEA).",
+						MarkdownDescription: "Priority, usage, or weight depending on the record type. Relevant for: MX, SRV, TLSA, SMIMEA.",
 					},
 					// For SRV
 					"weight": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The weight of the Record (SRV).",
+						MarkdownDescription: "Weight of the service for load balancing. Relevant for: SRV.",
 					},
 					"port": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The port of the Record (SRV).",
+						MarkdownDescription: "Port number used for the service. Relevant for: SRV.",
 					},
 
 					// For CAA
 					"flags": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The flags of the Record (CAA).",
+						MarkdownDescription: "Flags used in the record. Relevant for: CAA.",
 					},
 					"tag": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "The tag of the Record (CAA).",
+						MarkdownDescription: "Tag name such as `issue`, `issuewild`, or `iodef`. Relevant for: CAA.",
 					},
 
 					// For DNSKEY
 					"algorithm": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The algorithm of the Record (DNSKEY, DS, SSHFP).",
+						MarkdownDescription: "Cryptographic algorithm identifier. Relevant for: DS, SSHFP.",
 					},
 
 					// For DS
 					"key_tag": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The Key Tag of the Record (DS).",
+						MarkdownDescription: "Key Tag of the DNSKEY. Relevant for: DS.",
 					},
 					"digest_type": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The digest type of the Record (DS).",
+						MarkdownDescription: "Digest algorithm type used to hash the DNSKEY. Relevant for: DS.",
 					},
 					"digest": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "The digest of the Record (DS).",
+						MarkdownDescription: "Digest value (usually a hex string). Relevant for: DS.",
 					},
 
 					// For TLSA / SMIMEA
 					"selector": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The selector of the Record (TLSA, SMIMEA).",
+						MarkdownDescription: "Specifies which part of the certificate is matched. Relevant for: TLSA, SMIMEA.",
 					},
 					"matching_type": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The matching type of the Record (TLSA, SMIMEA).",
+						MarkdownDescription: "Specifies how the certificate data is matched (e.g., SHA256). Relevant for: TLSA, SMIMEA.",
 					},
 					"cert_assoc_data": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "The certificate association data (TLSA, SMIMEA).",
+						MarkdownDescription: "Certificate association data (usually a hash). Relevant for: TLSA, SMIMEA.",
 					},
 
 					// For SSHFP
 					"fingerprint_algorithm": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The algorithm of the Record (DNSKEY, DS, SSHFP).",
+						MarkdownDescription: "Algorithm used to create the SSH key fingerprint. Relevant for: SSHFP.",
 					},
 					"fingerprint_type": schema.Int64Attribute{
 						Optional:            true,
-						MarkdownDescription: "The fingerprint type of the Record (SSHFP).",
+						MarkdownDescription: "Type of hash used for the fingerprint (e.g., SHA1, SHA256). Relevant for: SSHFP.",
 					},
 					"fingerprint": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "The fingerprint of the Record (SSHFP).",
+						MarkdownDescription: "Hex-encoded fingerprint of the SSH public key. Relevant for: SSHFP.",
 					},
 
 					"target": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "The target of the Record (MX, CNAME, DNAME, NS, PTR, etc).",
+						MarkdownDescription: "Target FQDN of the record. Relevant for: MX, CNAME, DNAME, NS, PTR, etc.",
 					},
 					// For generic text value (e.g. TXT, CAA value, etc)
 					"value": schema.StringAttribute{
 						Optional:            true,
-						MarkdownDescription: "The value of the Record (TXT, CAA, etc).",
+						MarkdownDescription: "Generic string value for the record. Relevant for: TXT, CAA, and other textual records.",
 					},
 				},
 			},
@@ -178,6 +182,6 @@ func getRecordResourceSchema() schema.Schema {
 				},
 			},
 		},
-		MarkdownDescription: "The record resource allows the user to manage a record inside a zone of a domain",
+		MarkdownDescription: "The record resource allows the user to manage a record inside a zone of a domain.",
 	}
 }

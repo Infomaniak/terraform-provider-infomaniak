@@ -12,19 +12,23 @@ func getDbaasConstantsDataSourceSchema() schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							Computed: true,
+							Computed:            true,
+							MarkdownDescription: "Database engine name.",
 						},
 						"versions": schema.ListAttribute{
-							Computed:    true,
-							ElementType: types.StringType,
+							Computed:            true,
+							ElementType:         types.StringType,
+							MarkdownDescription: "Available versions for `name` Database engine.",
 						},
 					},
 				},
-				Computed: true,
+				Computed:            true,
+				MarkdownDescription: "Available DBaaS types.",
 			},
 			"regions": schema.ListAttribute{
-				ElementType: types.StringType,
-				Computed:    true,
+				ElementType:         types.StringType,
+				Computed:            true,
+				MarkdownDescription: "Available DBaaS regions.",
 			},
 		},
 	}

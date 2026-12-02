@@ -13,56 +13,56 @@ func getDbaasBackupScheduleResourceSchema() schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"public_cloud_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the public cloud",
+				MarkdownDescription: "The id of the Public Cloud where DBaaS is installed.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
 			},
 			"public_cloud_project_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the public cloud project",
+				MarkdownDescription: "The id of the public cloud project where DBaaS is installed.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
 			},
 			"dbaas_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the dbaas",
+				MarkdownDescription: "The id of the DBaaS.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
 			},
 			"id": schema.Int64Attribute{
 				Computed:            true,
-				MarkdownDescription: "BackupSchedule identifier",
+				MarkdownDescription: "The identifier of the scheduled backup.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"name": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "Name of the backup",
+				MarkdownDescription: "The backup schedule generated name.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"scheduled_at": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "Use the given time as the time to create the scheduled backup (24 hour, UTC)",
+				MarkdownDescription: "The time to create the scheduled backup, in UTC 24-hour format (`HH:MM`).",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"retention": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The number of backups to keep for the schedule",
+				MarkdownDescription: "The number of backups to keep for the schedule.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"is_pitr_enabled": schema.BoolAttribute{
 				Required:            true,
-				MarkdownDescription: "Enable/Disable point in time recovery",
+				MarkdownDescription: "Enable/Disable point in time recovery.",
 				PlanModifiers: []planmodifier.Bool{
 					boolplanmodifier.UseStateForUnknown(),
 				},

@@ -19,14 +19,14 @@ func getDbaasResourceSchema() schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"public_cloud_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the public cloud",
+				MarkdownDescription: "The id of the Public Cloud where DBaaS is installed.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
 			},
 			"public_cloud_project_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the public cloud project",
+				MarkdownDescription: "The id of the public cloud project where DBaaS is installed.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 				},
@@ -40,28 +40,28 @@ func getDbaasResourceSchema() schema.Schema {
 			},
 			"pack_name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The name of the pack associated to the DBaaS project",
+				MarkdownDescription: "The name of the pack associated to the DBaaS project.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"type": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The type of database associated with the DBaaS being installed",
+				MarkdownDescription: "The type of the database associated with the DBaaS being installed.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"version": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The version of database associated with the DBaaS being installed",
+				MarkdownDescription: "The version of the database associated with the DBaaS being installed.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"name": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The name of the DBaaS project",
+				MarkdownDescription: "The name of the DBaaS shown on the manager.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -93,22 +93,23 @@ func getDbaasResourceSchema() schema.Schema {
 			},
 			"ca": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The Database CA Certificate",
+				MarkdownDescription: "The database CA certificate.",
 			},
 			"allowed_cidrs": schema.ListAttribute{
 				Required:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Allowed to query Database IP whitelist",
+				MarkdownDescription: "The list of allowed CIDRs to access the database.",
 				PlanModifiers: []planmodifier.List{
 					listplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"kube_identifier": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "DbaaS kubernetes name",
+				MarkdownDescription: "The Kubernetes identifier of the DBaaS.",
 			},
 			"configuration": schema.DynamicAttribute{
 				Optional: true,
+				MarkdownDescription: "Specific MySQL engine parameters. For available parameters, please refer to [this documentation](https://developer.infomaniak.com/docs/api/put/1/public_clouds/%7Bpublic_cloud_id%7D/projects/%7Bpublic_cloud_project_id%7D/dbaas/%7Bdbaas_id%7D/configurations). It needs to have at least one element.",
 				PlanModifiers: []planmodifier.Dynamic{
 					dynamicplanmodifier.UseStateForUnknown(),
 				},
@@ -117,9 +118,10 @@ func getDbaasResourceSchema() schema.Schema {
 				},
 			},
 			"effective_configuration": schema.DynamicAttribute{
-				Computed: true,
+				Computed:            true,
+				MarkdownDescription: "Specific MySQL engine parameters on the API side, this is to account for defaulted values.",
 			},
 		},
-		MarkdownDescription: "The dbaas resource allows the user to manage a dbaas project",
+		MarkdownDescription: "The DBaaS resource allows the user to manage a DBaaS project.",
 	}
 }
