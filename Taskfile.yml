@@ -88,9 +88,24 @@ tasks:
     cmds:
       - go generate ./...
 
+  docs-check:
+    desc: Regenerate docs and fail on drift
+    cmds:
+      - task: generate-tools
+      - |
+        if [ -n "$(git status --porcelain docs examples)" ]; then
+          git --no-pager diff -- docs examples
+          exit 1
+        fi
+
   fmt:
     cmds:
       - gofmt -s -w -e .
+
+  terraform-fmt-check:
+    desc: Check terraform formatting of examples
+    cmds:
+      - env -u TF_LOG -u TF_LOG_PATH terraform fmt -check -recursive examples/
 
   test:
     cmds:
