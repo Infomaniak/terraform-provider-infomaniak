@@ -59,7 +59,7 @@ variable "pool_az" {
 
 variable "pool_labels" {
   description = "Pool instance custom labels"
-  type = map(string)
+  type        = map(string)
   default = {
     "node-role.kubernetes.io/worker" = "high"
   }
