@@ -1,0 +1,83 @@
+name: Docs
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Task
+        uses: arduino/setup-task@b91d5d2c96a56797b48ac1e0e89220bf64044611
+
+      - name: Set up Go
+        uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: Setup dev terraform
+        run: |
+          go env -w GOPATH=$HOME/go
+          mkdir -p $HOME/.terraform.d/plugins/
+          echo 'provider_installation {
+            dev_overrides {
+              "registry.terraform.io/Infomaniak/infomaniak" = "'$HOME'/go/bin"
+            }
+            direct {}
+          }' > $HOME/.terraformrc
+
+      - name: Install provider binary
+        run: task install
+
+      - name: Check examples formatting
+        id: fmt
+        run: |
+          echo "::debug::running terraform fmt -check -recursive on examples/"
+          task terraform-fmt-check
+
+      - name: Generate docs and check drift
+        id: drift
+        run: |
+          echo "::debug::regenerating docs with tfplugindocs"
+          task docs-check
+
+      - name: Annotate unformatted examples
+        if: steps.fmt.outcome == 'failure'
+        run: |
+          files=$(env -u TF_LOG -u TF_LOG_PATH terraform fmt -check -recursive -no-color examples/ 2>&1 || true)
+          count=$(printf '%s\n' "$files" | grep -c . || true)
+          echo "::debug::$count unformatted example file(s)"
+          printf '%s\n' "$files" | head -10 | while read -r f; do
+            if [ -n "$f" ]; then
+              echo "::error file=$f,title=Terraform fmt::$f is not formatted. Run 'terraform fmt'."
+            fi
+          done
+
+      - name: Annotate docs drift
+        if: steps.drift.outcome == 'failure'
+        run: |
+          echo "::group::Docs drift diff"
+          git --no-pager diff -- docs examples
+          echo "::endgroup::"
+          files=$(git status --porcelain --untracked-files=all docs examples | sed 's/^...//' || true)
+          count=$(printf '%s\n' "$files" | grep -c . || true)
+          echo "::debug::$count drifted file(s)"
+          printf '%s\n' "$files" | head -10 | while read -r f; do
+            if [ -n "$f" ]; then
+              echo "::error file=$f,title=Docs drift::$f is not up to date. Run 'go tool task generate-tools'."
+            fi
+          done
