@@ -10,35 +10,35 @@ func getDbaasDataSourceSchema() schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"public_cloud_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the public cloud where DBaaS is installed",
+				MarkdownDescription: "The id of the public cloud where DBaaS is installed.",
 			},
 			"public_cloud_project_id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of the public cloud project where DBaaS is installed",
+				MarkdownDescription: "The id of the public cloud project where DBaaS is installed.",
 			},
 			"id": schema.Int64Attribute{
 				Required:            true,
-				MarkdownDescription: "The id of this DBaaS",
+				MarkdownDescription: "The id of the DBaaS project.",
 			},
 			"name": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The name of the DBaaS project",
+				MarkdownDescription: "The name of the DBaaS shown on the manager.",
 			},
 			"pack_name": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The name of the pack associated to the DBaaS project",
+				MarkdownDescription: "The name of the pack associated to the DBaaS project.",
 			},
 			"region": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The region where the DBaaS project resides in.",
+				MarkdownDescription: "The region where the DBaaS project resides.",
 			},
 			"type": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The type of the database associated with the DBaaS project",
+				MarkdownDescription: "The type of the database associated with the DBaaS project.",
 			},
 			"version": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The version of the database associated with the DBaaS project",
+				MarkdownDescription: "The version of the database associated with the DBaaS project.",
 			},
 			"host": schema.StringAttribute{
 				Computed:            true,
@@ -54,22 +54,22 @@ func getDbaasDataSourceSchema() schema.Schema {
 			},
 			"ca": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "The Database CA Certificate",
+				MarkdownDescription: "The database CA certificate.",
 			},
 			"allowed_cidrs": schema.ListAttribute{
 				Computed:            true,
 				ElementType:         types.StringType,
-				MarkdownDescription: "Allowed to query Database IP whitelist",
+				MarkdownDescription: "The list of allowed CIDRs to access the database.",
 			},
 			"kube_identifier": schema.StringAttribute{
 				Computed:            true,
-				MarkdownDescription: "DbaaS kubernetes name",
+				MarkdownDescription: "The Kubernetes identifier of the DBaaS.",
 			},
 			"effective_configuration": schema.DynamicAttribute{
 				Computed:            true,
-				MarkdownDescription: "The effective database configuration settings",
+				MarkdownDescription: "Specific MySQL engine parameters on the API side, this is to account for defaulted values.",
 			},
 		},
-		MarkdownDescription: "The dbaas data source allows the user to manage a dbaas project",
+		MarkdownDescription: "The DBaaS data source allows the user to read information about a DBaaS project.",
 	}
 }

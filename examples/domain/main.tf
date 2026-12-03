@@ -19,8 +19,8 @@ resource "infomaniak_zone" "zoneA" {
 
 resource "infomaniak_record" "recordA" {
   zone_fqdn = infomaniak_zone.zoneA.fqdn
-  type = "A"
-  source = var.records.a.source
+  type      = "A"
+  source    = var.records.a.source
 
   data = {
     ip = var.records.a.ip
@@ -29,19 +29,19 @@ resource "infomaniak_record" "recordA" {
 
 resource "infomaniak_record" "recordB" {
   zone_fqdn = infomaniak_zone.zoneA.fqdn
-  type = "SSHFP"
-  source = var.records.sshfp.source
+  type      = "SSHFP"
+  source    = var.records.sshfp.source
 
   data = {
-    fingerprint = var.records.sshfp.fingerprint
-    fingerprint_type = var.records.sshfp.fingerprint_type
+    fingerprint           = var.records.sshfp.fingerprint
+    fingerprint_type      = var.records.sshfp.fingerprint_type
     fingerprint_algorithm = var.records.sshfp.fingerprint_algorithm
   }
 }
 
 resource "infomaniak_record" "recordC" {
   zone_fqdn = infomaniak_zone.zoneA.fqdn
-  type = "SSHFP"
-  source = var.records.sshfp2.source
-  target = var.records.sshfp2.raw_record
+  type      = "SSHFP"
+  source    = var.records.sshfp2.source
+  target    = var.records.sshfp2.raw_record
 }

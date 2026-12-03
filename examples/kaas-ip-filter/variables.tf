@@ -35,7 +35,7 @@ variable "cluster_version" {
 
 variable "ip_filters" {
   description = "Allow only specific cidrs to access to control plane"
-  type = list(string)
+  type        = list(string)
   default = [
     "2.2.2.2/32",
     "192.168.0.0/24",
