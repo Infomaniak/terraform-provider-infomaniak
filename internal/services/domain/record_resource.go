@@ -175,7 +175,9 @@ func (r *recordResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if state.Target.IsNull() && state.Data == nil {
 		state.Target = types.StringValue(record.Target)
 		state.Data = &RecordDataModel{}
-		state.ParseRawTarget(record.Target)
+		if err := state.ParseRawTarget(record.Target); err != nil {
+			resp.Diagnostics.AddWarning("Failed to parse record target", err.Error())
+		}
 	}
 
 	// Save updated data into Terraform state
