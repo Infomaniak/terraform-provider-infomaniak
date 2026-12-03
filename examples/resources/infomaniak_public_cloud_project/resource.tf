@@ -2,7 +2,7 @@
 resource "infomaniak_public_cloud_project" "direct" {
   public_cloud_id = 1234
   name            = "dev-project"
-  user_password   = "Sup3r-Secret!"
+  user_password   = var.project_user_password
 }
 
 # Invitation: Infomaniak emails the user; they pick their own password.
