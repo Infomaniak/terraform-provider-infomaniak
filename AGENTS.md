@@ -77,4 +77,4 @@ The repo runs on GitHub Actions:
 - `lint.yml` (Lint): runs golangci-lint (config in `.golangci.yml`) with golangci-lint-action on main pushes and PRs.
 - `release.yml` (Release): on `v*` tags, goreleaser builds and publishes the release, `terraform-registry-manifest.json` included.
 - `semantic-commit.yml`: checks commit messages and PR titles against the conventional commit pattern.
-- `auto-author-assign.yml`, `dependent-issues.yml`, `rebase-default-branch.yml`: housekeeping.
+- `rebase-default-branch.yml`: housekeeping.
