@@ -61,7 +61,8 @@ go tool task                  # full pipeline: deps, env setup, install, tests, 
 go tool task install          # build the provider binary (-cover) to ~/go/bin; required before mocked acceptance tests
 go tool task prepare-env      # create tmp/terraform.log files and reports/ directories
 go tool task build            # go build ./...
-go tool task lint             # golangci-lint (must be in PATH)
+go tool task lint             # golangci-lint (downloaded and pinned in ./bin on first run)
+go tool task lint-fix         # golangci-lint with --fix
 go tool task fmt              # gofmt
 go tool task generate-tools   # regenerate docs/ and examples/ with tfplugindocs
 go tool task testacc          # acceptance tests against the real API (TF_ACC=1)
@@ -73,6 +74,7 @@ go tool task --list           # list every task
 The repo runs on GitHub Actions:
 
 - `go-test.yaml` (Go Tests): installs task, writes the `dev_overrides` `~/.terraformrc`, and runs the default `task` pipeline. It also uploads the `reports/` artifacts, publishes coverage to GitHub Pages (per branch or PR), and posts unit and global coverage comments on PRs.
+- `lint.yml` (Lint): runs golangci-lint (config in `.golangci.yml`) with golangci-lint-action on main pushes and PRs.
 - `release.yml` (Release): on `v*` tags, goreleaser builds and publishes the release, `terraform-registry-manifest.json` included.
 - `semantic-commit.yml`: checks commit messages and PR titles against the conventional commit pattern.
 - `auto-author-assign.yml`, `dependent-issues.yml`, `rebase-default-branch.yml`: housekeeping.

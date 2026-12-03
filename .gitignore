@@ -1,5 +1,6 @@
 .tests
 .idea
 .DS_Store
+bin/
 terraform.log
 reports
