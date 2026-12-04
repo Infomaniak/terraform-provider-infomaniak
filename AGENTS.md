@@ -44,7 +44,7 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 - A mock API for Domain, so Domain resources can run in mocked tests too. `NewMockClient` leaves its `Domain` field nil.
 - Tests for the DBaaS state upgrade (`dbaas_migration`) and for the `internal/dynamic` helpers.
 
-Implementation MRs are expected to bring tests with them. Run the tests with the default `go tool task` pipeline; a bare `go test` without `TF_TESTS_MOCKED=true` builds a real API client and fails with `Not authorized`.
+Implementation MRs are expected to bring tests with them. Run the tests with `go tool task test` (mocked suite, no coverage instrumentation); `go tool task test-coverage` adds the coverage reports that `go tool task ci` publishes. A bare `go test` without `TF_TESTS_MOCKED=true` builds a real API client and fails with `Not authorized`.
 
 ## Conventions
 
@@ -57,7 +57,10 @@ Implementation MRs are expected to bring tests with them. Run the tests with the
 ## Common tasks
 
 ```bash
-go tool task                  # full pipeline: deps, env setup, install, tests, coverage reports
+go tool task                  # list every task
+go tool task test             # mocked test suite (unit + mocked acceptance)
+go tool task test-coverage    # mocked test suite with coverage reports (used by ci)
+go tool task ci               # full pipeline: deps, env setup, install, tests, coverage reports
 go tool task install          # build the provider binary (-cover) to ~/go/bin; required before mocked acceptance tests
 go tool task prepare-env      # create tmp/terraform.log files and reports/ directories
 go tool task build            # go build ./...
@@ -66,7 +69,7 @@ go tool task lint-fix         # golangci-lint with --fix
 go tool task fmt              # gofmt
 go tool task generate-tools   # regenerate docs/ and examples/ with tfplugindocs
 go tool task testacc          # acceptance tests against the real API (TF_ACC=1)
-go tool task --list           # list every task
+go tool task govulncheck      # vulnerability scan of the root module
 ```
 
 ## CI

@@ -13,11 +13,17 @@ vars:
 
 tasks:
   default:
+    desc: List available tasks
+    silent: true
+    cmds:
+      - "{{.TASK_EXE}} --list"
+
+  ci:
+    desc: "Full pipeline: deps, env setup, install, tests, coverage reports"
     cmds:
       - task: prepare-go
       - task: prepare-env
-      - task: install
-      - task: test-unit
+      - task: test-coverage
       - task: generate-reports
       - task: global-coverage
       - task: cobertura
@@ -34,11 +40,21 @@ tasks:
     cmds:
       - ./.scripts/setup.sh "{{.LOG_DIRS}}" "{{.REPORT_DIR}}"
 
-  test-unit:
-    desc: Run unit tests
+  test:
+    desc: Run mocked tests (unit + mocked acceptance)
     deps:
       - prepare-go
       - prepare-env
+      - install
+    cmds:
+      - TF_TESTS_MOCKED=true go test ./... {{.CLI_ARGS}}
+
+  test-coverage:
+    desc: Run mocked tests with coverage reports
+    deps:
+      - prepare-go
+      - prepare-env
+      - install
     cmds:
       - ./.scripts/run-tests.sh "{{.REPORT_DIR}}"
 
@@ -133,10 +149,19 @@ tasks:
     cmds:
       - env -u TF_LOG -u TF_LOG_PATH terraform fmt -check -recursive examples/
 
-  test:
-    cmds:
-      - go test -v -cover -timeout=120s ./...
-
   testacc:
     cmds:
       - INFOMANIAK_HOST=https://api.infomaniak.com INFOMANIAK_TOKEN=fs TF_ACC=1 go test -v -cover -timeout 120m ./...
+
+  govulncheck:
+    desc: Run govulncheck vulnerability scan
+    deps: [govulncheck-install]
+    cmds:
+      - ./bin/govulncheck ./...
+
+  govulncheck-install:
+    internal: true
+    desc: Install govulncheck from the tools module into bin/
+    cmds:
+      - mkdir -p bin
+      - GOBIN={{.TASKFILE_DIR}}/bin go install -C tools golang.org/x/vuln/cmd/govulncheck
