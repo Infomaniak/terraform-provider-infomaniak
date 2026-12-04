@@ -35,7 +35,7 @@ jobs:
         }' > $HOME/.terraformrc
 
     - name: Testing pipeline
-      run: task
+      run: task ci
 
     - name: Upload test reports
       id: artifact-upload-step
