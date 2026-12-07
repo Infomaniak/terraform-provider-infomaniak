@@ -10,13 +10,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Install Task
-      uses: arduino/setup-task@b91d5d2c96a56797b48ac1e0e89220bf64044611
+      uses: arduino/setup-task@bfe25a35f5c1f609e1d6153197b3b42a04ae054c # v3.0.0
     
     - name: Set up Go
-      uses: actions/setup-go@v4
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: 'go.mod'
 
@@ -39,7 +39,7 @@ jobs:
 
     - name: Upload test reports
       id: artifact-upload-step
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: test-reports
@@ -48,7 +48,7 @@ jobs:
           !reports/*.tmp
     
     - name: Deploy to GitHub Pages
-      uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+      uses: peaceiris/actions-gh-pages@1ef5a1b1df4c63fe21a2242edbee6cac921ece01 # v4.1.0
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: reports/deploy
@@ -58,7 +58,7 @@ jobs:
 
     - name: Cobertura pull request comment unit test
       if: github.event_name == 'pull_request'
-      uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb
+      uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb # v14
       with:
         report_name: Pure Unit test coverage
         path: reports/unit/cobertura.xml
@@ -67,7 +67,7 @@ jobs:
 
     - name: Cobertura pull request comment global coverage
       if: github.event_name == 'pull_request'
-      uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb
+      uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb # v14
       with:
         report_name: Global test coverage
         path: reports/acceptance/cobertura.xml
@@ -76,7 +76,7 @@ jobs:
 
     - name: Comment PR
       if: github.event_name == 'pull_request'
-      uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b
+      uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
       with:
         message: |
           ## 📊 Test Reports Available
