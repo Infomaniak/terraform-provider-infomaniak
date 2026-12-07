@@ -11,7 +11,8 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 ```
 .
 ├── AGENTS.md                       # you are here
-├── README.md                       # build, dev_overrides setup for local terraform runs
+├── README.md                       # provider usage: install, config, quickstart
+├── CONTRIBUTING.md                 # build, dev_overrides setup, test/lint/docs workflow
 ├── Taskfile.yml                    # build/test/lint commands (entry point)
 ├── main.go                         # serves the provider, calls each service's Register()
 ├── .goreleaser.yml                 # release config (ships terraform-registry-manifest.json)
