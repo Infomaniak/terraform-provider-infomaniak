@@ -76,9 +76,8 @@ go tool task govulncheck      # vulnerability scan of the root module
 
 The repo runs on GitHub Actions:
 
-- `go-test.yaml` (Go Tests): installs task, writes the `dev_overrides` `~/.terraformrc`, and runs the `task ci` pipeline. It also uploads the `reports/` artifacts, publishes coverage to GitHub Pages (per branch or PR), and posts unit and global coverage comments on PRs.
+- `go-test.yaml` (Go Tests): installs task, writes the `dev_overrides` `~/.terraformrc`, and runs the `task ci` pipeline. It uploads the `reports/` artifacts and posts unit and global coverage comments on PRs; coverage is published to GitHub Pages by a second job, from `main` only.
 - `weekly.yml` (Weekly Tests and Vulnerability Scan): every Monday 03:00 UTC, also runnable by hand via `workflow_dispatch` once on `main`. Runs the mocked `task ci` pipeline and a govulncheck scan of the root module; the scan results land in the Security tab as code scanning alerts.
 - `lint.yml` (Lint): runs golangci-lint (config in `.golangci.yml`) with golangci-lint-action on main pushes and PRs.
 - `release.yml` (Release): on `v*` tags, goreleaser builds and publishes the release, `terraform-registry-manifest.json` included.
 - `semantic-commit.yml`: checks commit messages and PR titles against the conventional commit pattern.
-- `rebase-default-branch.yml`: housekeeping.
