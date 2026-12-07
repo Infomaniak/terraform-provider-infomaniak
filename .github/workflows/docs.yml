@@ -2,7 +2,7 @@ name: Docs
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -25,7 +25,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: 'go.mod'
+          go-version-file: "go.mod"
           cache: true
 
       - name: Set up Terraform
@@ -35,14 +35,14 @@ jobs:
 
       - name: Setup dev terraform
         run: |
-          go env -w GOPATH=$HOME/go
-          mkdir -p $HOME/.terraform.d/plugins/
-          echo 'provider_installation {
+          go env -w GOPATH="$HOME/go"
+          mkdir -p "$HOME/.terraform.d/plugins/"
+          echo "provider_installation {
             dev_overrides {
-              "registry.terraform.io/Infomaniak/infomaniak" = "'$HOME'/go/bin"
+              \"registry.terraform.io/Infomaniak/infomaniak\" = \"$HOME/go/bin\"
             }
             direct {}
-          }' > $HOME/.terraformrc
+          }" > "$HOME/.terraformrc"
 
       - name: Install provider binary
         run: task install
