@@ -742,7 +742,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // Delete DBaaS cache if old
-                <span class="cov9" title="314">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="316">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -752,15 +752,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="314">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="316">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov3" title="5">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov2" title="3">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="314">return</span>
+                <span class="cov9" title="316">return</span>
         }
 
         // Create DBaaS tmp file for caching
-        <span class="cov3" title="5">_, err = os.Create(mockedApiStatePath)
+        <span class="cov2" title="3">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -1936,7 +1936,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="313">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="296">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1946,15 +1946,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="313">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="296">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov3" title="6">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov5" title="21">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="313">return</span>
+                <span class="cov9" title="296">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov3" title="6">_, err = os.Create(mockedApiStatePath)
+        <span class="cov5" title="23">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -2024,7 +2024,7 @@ func (c *Client) MustGetPackFromId(id int64) *kaas.KaasPack {
 }
 
 func (c *Client) GetVersions() ([]string, error) {
-        <span class="cov0" title="0">return []string{"1.29", "1.30", "1.31"}, nil
+        <span class="cov0" title="0">return []string{"1.32", "1.33", "1.34", "1.35", "1.36", "1.37"}, nil
 </span>}
 
 func (c *Client) GetKaas(publicCloudId int64, publicCloudProjectId int64, kaasId int64) (*kaas.Kaas, error) {
