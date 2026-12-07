@@ -30,7 +30,7 @@ variable "cluster_type" {
 variable "cluster_version" {
   description = "Cluster version"
   type        = string
-  default     = "1.31"
+  default     = "1.37"
 }
 
 # See https://kubernetes.io/docs/reference/access-authn-authz/authentication/#configuring-the-api-server for more details on Kubernetes OIDC Apiserver parameters configuration

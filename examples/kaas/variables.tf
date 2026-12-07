@@ -30,7 +30,7 @@ variable "cluster_type" {
 variable "cluster_version" {
   description = "Cluster version"
   type        = string
-  default     = "1.31"
+  default     = "1.37"
 }
 
 variable "pool_type" {

@@ -19,6 +19,9 @@
 !*.md
 !*.tmpl
 
+# Static assets (README logo)
+!docs/static/img/*.png
+
 # Terraform: examples and test fixtures
 !*.tf
 
