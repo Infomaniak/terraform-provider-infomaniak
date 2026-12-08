@@ -2,26 +2,30 @@ name: Docs
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Task
-        uses: arduino/setup-task@b91d5d2c96a56797b48ac1e0e89220bf64044611
+        uses: arduino/setup-task@bfe25a35f5c1f609e1d6153197b3b42a04ae054c # v3.0.0
 
       - name: Set up Go
-        uses: actions/setup-go@f111f3307d8850f501ac008e886eec1fd1932a34 # v5.3.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: 'go.mod'
+          go-version-file: "go.mod"
           cache: true
 
       - name: Set up Terraform
@@ -31,14 +35,14 @@ jobs:
 
       - name: Setup dev terraform
         run: |
-          go env -w GOPATH=$HOME/go
-          mkdir -p $HOME/.terraform.d/plugins/
-          echo 'provider_installation {
+          go env -w GOPATH="$HOME/go"
+          mkdir -p "$HOME/.terraform.d/plugins/"
+          echo "provider_installation {
             dev_overrides {
-              "registry.terraform.io/Infomaniak/infomaniak" = "'$HOME'/go/bin"
+              \"registry.terraform.io/Infomaniak/infomaniak\" = \"$HOME/go/bin\"
             }
             direct {}
-          }' > $HOME/.terraformrc
+          }" > "$HOME/.terraformrc"
 
       - name: Install provider binary
         run: task install
