@@ -15,9 +15,6 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-      checks: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -55,53 +52,3 @@ jobs:
           path: |
             reports/
             !reports/*.tmp
-
-      - name: Cobertura pull request comment unit test
-        if: github.event_name == 'pull_request'
-        uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb # v14
-        with:
-          report_name: Pure Unit test coverage
-          path: reports/unit/cobertura.xml
-          only_changed_files: true
-          minimum_coverage: 0
-
-      - name: Cobertura pull request comment global coverage
-        if: github.event_name == 'pull_request'
-        uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb # v14
-        with:
-          report_name: Global test coverage
-          path: reports/acceptance/cobertura.xml
-          only_changed_files: true
-          minimum_coverage: 10
-
-      - name: Comment PR
-        if: github.event_name == 'pull_request'
-        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
-        with:
-          message: |
-            ## 📊 Test Reports Available
-
-            📦 [Download archive](${{ steps.artifact-upload-step.outputs.artifact-url }}) test reports to see details
-          comment-tag: test-reports
-
-  deploy-pages:
-    needs: test
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Download test reports
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          name: test-reports
-          path: reports
-
-      - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@1ef5a1b1df4c63fe21a2242edbee6cac921ece01 # v4.1.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: reports/deploy
-          destination_dir: main
-          user_name: github-actions[bot]
-          user_email: github-actions[bot]@users.noreply.github.com
