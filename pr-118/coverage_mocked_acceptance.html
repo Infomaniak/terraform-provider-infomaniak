@@ -143,7 +143,7 @@
 				
 				<option value="file43">terraform-provider-infomaniak/internal/services/kaas/kaas_instance_pool_resource_schema.go (100.0%)</option>
 				
-				<option value="file44">terraform-provider-infomaniak/internal/services/kaas/kaas_resource.go (42.0%)</option>
+				<option value="file44">terraform-provider-infomaniak/internal/services/kaas/kaas_resource.go (42.2%)</option>
 				
 				<option value="file45">terraform-provider-infomaniak/internal/services/kaas/kaas_resource_schema.go (100.0%)</option>
 				
@@ -742,7 +742,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // Delete DBaaS cache if old
-                <span class="cov9" title="314">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="312">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -752,15 +752,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="314">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="312">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov3" title="5">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov4" title="7">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="314">return</span>
+                <span class="cov9" title="312">return</span>
         }
 
         // Create DBaaS tmp file for caching
-        <span class="cov3" title="5">_, err = os.Create(mockedApiStatePath)
+        <span class="cov4" title="7">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -1940,7 +1940,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="311">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="307">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1950,15 +1950,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="311">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="307">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov4" title="8">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov4" title="12">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="311">return</span>
+                <span class="cov9" title="307">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov4" title="8">_, err = os.Create(mockedApiStatePath)
+        <span class="cov4" title="12">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -6945,7 +6945,7 @@ func (r *kaasResource) Create(ctx context.Context, req resource.CreateRequest, r
                 if !created || err != nil </span>{
                         <span class="cov0" title="0">resp.Diagnostics.AddError(
                                 "Error when creating Oidc",
-                                err.Error(),
+                                apiErrMessage(err, "PatchApiserverParams returned false but no error was provided"),
                         )
                         return
 </span>                }
@@ -7146,7 +7146,7 @@ func (r *kaasResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
         <span class="cov0" title="0">kaasObject, err := r.waitUntilActive(ctx, input, input.Id)
         if err != nil || kaasObject == nil </span>{
-                <span class="cov0" title="0">resp.Diagnostics.AddError("Error waiting for KaaS activation", err.Error())
+                <span class="cov0" title="0">resp.Diagnostics.AddError("Error waiting for KaaS activation", apiErrMessage(err, "waitUntilActive returned nil object but no error was provided"))
                 return
 </span>        }
 
@@ -7207,7 +7207,7 @@ func (r *kaasResource) handleApiserverConfig(ctx context.Context, data *KaasMode
         <span class="cov0" title="0">apiserverParamsInput := r.buildApiserverParamsInput(*data)
         patched, err := r.client.Kaas.PatchApiserverParams(apiserverParamsInput, input.Project.PublicCloudId, input.Project.ProjectId, input.Id)
         if !patched || err != nil </span>{
-                <span class="cov0" title="0">resp.Diagnostics.AddError("Error when patching Apiserver params", err.Error())
+                <span class="cov0" title="0">resp.Diagnostics.AddError("Error when patching Apiserver params", apiErrMessage(err, "PatchApiserverParams returned false but no error was provided"))
                 return
 </span>        }
         <span class="cov0" title="0">data.fillApiserverState(ctx, apiserverParamsInput)</span>
@@ -7234,16 +7234,17 @@ func (r *kaasResource) applyIPFilters(ctx context.Context, terraformIpFilters ty
 
         <span class="cov0" title="0">ok, err := r.client.Kaas.PutIPFilters(convertedIpFilters, publicCloudId, projectId, kaasId)
         if !ok || err != nil </span>{
-                <span class="cov0" title="0">var errMsg string
-                if err != nil </span>{
-                        <span class="cov0" title="0">errMsg = err.Error()
-</span>                } else {
-                        <span class="cov0" title="0">errMsg = "PutIPFilters returned false but no error was provided"
-</span>                }
-                <span class="cov0" title="0">diags.AddError("Error when applying ip filters", errMsg)</span>
-        }
+                <span class="cov0" title="0">diags.AddError("Error when applying ip filters", apiErrMessage(err, "PutIPFilters returned false but no error was provided"))
+</span>        }
 
         <span class="cov0" title="0">return diags</span>
+}
+
+func apiErrMessage(err error, fallback string) string {
+        <span class="cov0" title="0">if err != nil </span>{
+                <span class="cov0" title="0">return err.Error()
+</span>        }
+        <span class="cov0" title="0">return fallback</span>
 }
 
 func (r *kaasResource) buildApiserverParamsInput(data KaasModel) *kaas.Apiserver {
