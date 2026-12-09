@@ -23,12 +23,12 @@ func TestCheckGetFromState(name string, key string, out *string) func(s *terrafo
 
 		rs, ok := ms.Resources[name]
 		if !ok {
-			return fmt.Errorf("Not found: %s in %s", name, ms.Path)
+			return fmt.Errorf("not found: %s in %s", name, ms.Path)
 		}
 
 		is := rs.Primary
 		if is == nil {
-			return fmt.Errorf("No primary instance: %s in %s", name, ms.Path)
+			return fmt.Errorf("no primary instance: %s in %s", name, ms.Path)
 		}
 
 		val, ok := is.Attributes[key]
@@ -40,7 +40,7 @@ func TestCheckGetFromState(name string, key string, out *string) func(s *terrafo
 
 		if _, ok := is.Attributes[key+".#"]; ok {
 			return fmt.Errorf(
-				"%s: list or set attribute '%s' must be checked by element count key (%s) or element value keys (e.g. %s). Set element value checks should use TestCheckTypeSet functions instead.",
+				"%s: list or set attribute '%s' must be checked by element count key (%s) or element value keys (e.g. %s). Set element value checks should use TestCheckTypeSet functions instead",
 				name,
 				key,
 				key+".#",
@@ -50,7 +50,7 @@ func TestCheckGetFromState(name string, key string, out *string) func(s *terrafo
 
 		if _, ok := is.Attributes[key+".%"]; ok {
 			return fmt.Errorf(
-				"%s: map attribute '%s' must be checked by element count key (%s) or element value keys (e.g. %s).",
+				"%s: map attribute '%s' must be checked by element count key (%s) or element value keys (e.g. %s)",
 				name,
 				key,
 				key+".%",

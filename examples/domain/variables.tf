@@ -1,7 +1,7 @@
 variable "infomaniak" {
   description = "Infomaniak credentials"
   type = object({
-    token      = string
+    token = string
   })
   sensitive = true
   nullable  = false
@@ -18,22 +18,22 @@ variable "records" {
   type = object({
     a = object({
       source = string
-      ip = string
+      ip     = string
     })
 
     sshfp = object({
-      source = string
-      fingerprint = string
-      fingerprint_type = number
+      source                = string
+      fingerprint           = string
+      fingerprint_type      = number
       fingerprint_algorithm = number
     })
 
     sshfp2 = object({
-      source = string
+      source     = string
       raw_record = string
     })
   })
-  nullable  = false
+  nullable = false
 
   default = {
     a = {
@@ -42,9 +42,9 @@ variable "records" {
     }
 
     sshfp = {
-      source               = "server1"
-      fingerprint          = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-      fingerprint_type     = 1
+      source                = "server1"
+      fingerprint           = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      fingerprint_type      = 1
       fingerprint_algorithm = 1
     }
 

@@ -1,0 +1,23 @@
+---
+page_title: "infomaniak_kaas_instance_pool"
+subcategory: "KaaS"
+description: |-
+  The infomaniak_kaas_instance_pool data source allows the user to read information about a KaaS instance pool
+---
+
+# infomaniak_kaas_instance_pool
+
+The `infomaniak_kaas_instance_pool` data source allows the user to read information about a KaaS instance pool.
+
+## Example
+
+```hcl
+data "infomaniak_kaas_instance_pool" "instance_pool" {
+  public_cloud_id         = wwwwww
+  public_cloud_project_id = xxxxx
+  kaas_id                 = yyyyy
+  id                      = zzzzz
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

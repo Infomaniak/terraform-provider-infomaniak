@@ -61,44 +61,7 @@ func addToCache[K DBaasObject](obj K) error {
 	saveCache()
 	return nil
 }
-
-func updateCache[K DBaasObject](obj K) error {
-	key := obj.Key()
-	cachedObject, found := mockedApiState[key]
-	if !found {
-		return ErrKeyNotFound
-	}
-
-	var buff = bytes.NewBuffer(cachedObject)
-	var result K
-	err := gob.NewDecoder(buff).Decode(&result)
-	if err != nil {
-		return err
-	}
-
-	var newBuff bytes.Buffer
-	err = gob.NewEncoder(&newBuff).Encode(obj)
-	if err != nil {
-		return err
-	}
-
-	mockedApiState[key] = newBuff.Bytes()
-	saveCache()
-	return nil
-}
-
-func removeFromCache[K DBaasObject](obj K) error {
-	key := obj.Key()
-	_, found := mockedApiState[key]
-	if !found {
-		return ErrKeyNotFound
-	}
-
-	delete(mockedApiState, key)
-	saveCache()
-	return nil
-}
-
+	
 func init() {
 	// Gob register
 	gob.Register(&dbaas.DBaaS{})
@@ -108,7 +71,7 @@ func init() {
 	if err == nil {
 		// Delete DBaaS cache if old
 		if time.Since(stat.ModTime()) > 24*time.Hour {
-			os.Remove(mockedApiStatePath)
+			_ = os.Remove(mockedApiStatePath)
 			return
 		}
 	}
@@ -119,7 +82,7 @@ func init() {
 		// Cache found
 		err := json.Unmarshal(bdy, &mockedApiState)
 		if err != nil {
-			os.Remove(mockedApiStatePath)
+			_ = os.Remove(mockedApiStatePath)
 		}
 		return
 	}

@@ -1,0 +1,79 @@
+name: Weekly Tests and Vulnerability Scan
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Monday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mocked-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Task
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+          cache: true
+
+      - name: Setup dev terraform
+        run: |
+          go env -w GOPATH="$HOME/go"
+          mkdir -p "$HOME/.terraform.d/plugins/"
+          echo "provider_installation {
+            dev_overrides {
+              \"registry.terraform.io/Infomaniak/infomaniak\" = \"$HOME/go/bin\"
+            }
+            direct {}
+          }" > "$HOME/.terraformrc"
+
+      - name: Testing pipeline
+        run: task ci
+
+      - name: Upload test reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: weekly-test-reports
+          path: |
+            reports/
+            !reports/*.tmp
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
+          cache: true
+
+      - name: Install govulncheck
+        run: GOBIN="$PWD/bin" go install -C tools golang.org/x/vuln/cmd/govulncheck
+
+      - name: Generate SARIF report
+        run: ./bin/govulncheck -format sarif ./... > govulncheck.sarif
+
+      - name: Upload SARIF to code scanning
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: govulncheck.sarif
+
+      - name: Run govulncheck
+        run: ./bin/govulncheck ./...

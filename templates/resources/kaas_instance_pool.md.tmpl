@@ -1,0 +1,20 @@
+---
+page_title: "infomaniak_kaas_instance_pool"
+subcategory: "KaaS"
+description: |-
+  The infomaniak_kaas_instance_pool resource allows the user to manage instance pools inside a KaaS project
+---
+
+# infomaniak_kaas_instance_pool
+
+The `infomaniak_kaas_instance_pool` resource allows the user to manage instance pools inside an existing KaaS project.
+
+## Example
+
+{{tffile "examples/kaas/main.tf"}}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Autoscaling
+
+Autoscaling is disabled when `min_instances` equals `max_instances`. To enable it, set `max_instances` greater than `min_instances`.
