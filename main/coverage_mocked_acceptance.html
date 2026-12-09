@@ -198,7 +198,7 @@ var (
 func main() {
         <span class="cov10" title="319">var debug bool
 </span>
-        <span class="cov10" title="319">flag.BoolVar(&amp;debug, "debug", false, "set to true to run the kaas with support for debuggers like delve")
+        <span class="cov10" title="319">flag.BoolVar(&amp;debug, "debug", false, "set to true to run the provider with support for debuggers like delve")
         flag.Parse()
 </span>
         <span class="cov10" title="319">opts := providerserver.ServeOpts{
@@ -302,7 +302,7 @@ func (client *Client) FindPack(dbType string, name string) (*dbaas.DBaaSPack, er
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -329,7 +329,7 @@ func (client *Client) GetDBaaS(publicCloudId int64, publicCloudProjectId int64, 
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -350,7 +350,7 @@ func (client *Client) CreateDBaaS(input *dbaas.DBaaS) (*dbaas.DBaaSCreateInfo, e
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -372,7 +372,7 @@ func (client *Client) UpdateDBaaS(input *dbaas.DBaaS) (bool, error) {
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -393,7 +393,7 @@ func (client *Client) DeleteDBaaS(publicCloudId int64, publicCloudProjectId int6
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -415,7 +415,7 @@ func (client *Client) PatchIpFilters(publicCloudId int64, publicCloudProjectId i
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -437,7 +437,7 @@ func (client *Client) PutConfiguration(publicCloudId int64, publicCloudProjectId
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -458,7 +458,7 @@ func (client *Client) GetConfiguration(publicCloudId int64, publicCloudProjectId
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -479,7 +479,7 @@ func (client *Client) GetIpFilters(publicCloudId int64, publicCloudProjectId int
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -501,7 +501,7 @@ func (client *Client) CreateDBaasScheduleBackup(publicCloudId int64, publicCloud
                 <span class="cov0" title="0">return 0, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return 0, result.Error
 </span>        }
 
@@ -524,7 +524,7 @@ func (client *Client) UpdateDBaasScheduleBackup(publicCloudId int64, publicCloud
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -546,7 +546,7 @@ func (client *Client) GetDBaasScheduleBackup(publicCloudId int64, publicCloudPro
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -568,7 +568,7 @@ func (client *Client) DeleteDBaasScheduleBackup(publicCloudId int64, publicCloud
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -586,7 +586,7 @@ func (client *Client) GetDbaasRegions() ([]string, error) {
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -604,7 +604,7 @@ func (client *Client) GetDbaasTypes() ([]*dbaas.DbaasType, error) {
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -648,7 +648,7 @@ func (client *Client) GetDbaasPack(params dbaas.PackFilter) (*dbaas.Pack, error)
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -742,7 +742,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // Delete DBaaS cache if old
-                <span class="cov9" title="314">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="316">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -752,15 +752,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="314">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="316">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov3" title="5">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov2" title="3">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="314">return</span>
+                <span class="cov9" title="316">return</span>
         }
 
         // Create DBaaS tmp file for caching
-        <span class="cov3" title="5">_, err = os.Create(mockedApiStatePath)
+        <span class="cov2" title="3">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -1166,7 +1166,7 @@ func (client *Client) GetZone(fqdn string) (*domain.Zone, error) {
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1186,7 +1186,7 @@ func (client *Client) CreateZone(fqdn string) (*domain.Zone, error) {
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1205,7 +1205,7 @@ func (client *Client) DeleteZone(fqdn string) (bool, error) {
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1226,7 +1226,7 @@ func (client *Client) GetRecord(zoneFqdn string, id int64) (*domain.Record, erro
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1261,7 +1261,7 @@ func (client *Client) CreateRecord(zoneFqdn, recordType, source, target string, 
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1290,7 +1290,7 @@ func (client *Client) UpdateRecord(zoneFqdn string, id int64, recordType, source
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1310,7 +1310,7 @@ func (client *Client) DeleteRecord(zoneFqdn string, id int64) (bool, error) {
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1420,6 +1420,10 @@ type NormalizedApiResponse[K any] struct {
         Error  *ApiError `json:"error"`
 }
 
+func (response NormalizedApiResponse[K]) IsFailure() bool {
+        <span class="cov0" title="0">return response.Result == "error"
+</span>}
+
 type ApiError struct {
         Description string          `json:"description"`
         Errors      []*ApiError     `json:"errors"`
@@ -1507,7 +1511,7 @@ func (client *Client) GetPacks() ([]*kaas.KaasPack, error) {
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1525,7 +1529,7 @@ func (client *Client) GetVersions() ([]string, error) {
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1547,7 +1551,7 @@ func (client *Client) GetKaas(publicCloudId int64, publicCloudProjectId int64, k
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1568,7 +1572,7 @@ func (client *Client) GetKubeconfig(publicCloudId int64, publicCloudProjectId in
                 <span class="cov0" title="0">return "", err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return "", result.Error
 </span>        }
 
@@ -1589,7 +1593,7 @@ func (client *Client) CreateKaas(input *kaas.Kaas) (int64, error) {
                 <span class="cov0" title="0">return 0, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return 0, result.Error
 </span>        }
 
@@ -1611,7 +1615,7 @@ func (client *Client) UpdateKaas(input *kaas.Kaas) (bool, error) {
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1632,7 +1636,7 @@ func (client *Client) DeleteKaas(publicCloudId int64, publicCloudProjectId int64
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1654,7 +1658,7 @@ func (client *Client) GetInstancePool(publicCloudId int64, publicCloudProjectId 
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1681,7 +1685,7 @@ func (client *Client) CreateInstancePool(publicCloudId int64, publicCloudProject
                 <span class="cov0" title="0">return 0, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return 0, result.Error
 </span>        }
 
@@ -1704,7 +1708,7 @@ func (client *Client) UpdateInstancePool(publicCloudId int64, publicCloudProject
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1726,7 +1730,7 @@ func (client *Client) DeleteInstancePool(publicCloudId int64, publicCloudProject
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1748,7 +1752,7 @@ func (client *Client) PatchApiserverParams(input *kaas.Apiserver, publicCloudId 
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1769,7 +1773,7 @@ func (client *Client) GetApiserverParams(publicCloudId int64, projectId int64, k
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1798,7 +1802,7 @@ func (client *Client) PutIPFilters(cidrs []netip.Prefix, publicCloudId, projectI
                 <span class="cov0" title="0">return false, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return false, result.Error
 </span>        }
 
@@ -1818,7 +1822,7 @@ func (client *Client) GetIPFilters(publicCloudId, projectId, kaasId int64) ([]ne
                 <span class="cov0" title="0">return nil, err
 </span>        }
 
-        <span class="cov0" title="0">if resp.IsStatusFailure() </span>{
+        <span class="cov0" title="0">if resp.IsStatusFailure() || result.IsFailure() </span>{
                 <span class="cov0" title="0">return nil, result.Error
 </span>        }
 
@@ -1936,7 +1940,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="299">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="309">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1946,15 +1950,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="299">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="309">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov5" title="20">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov4" title="10">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="299">return</span>
+                <span class="cov9" title="309">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov5" title="20">_, err = os.Create(mockedApiStatePath)
+        <span class="cov4" title="10">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -2945,8 +2949,7 @@ func (p *IkProvider) Schema(ctx context.Context, req provider.SchemaRequest, res
                                 MarkdownDescription: "The base endpoint for Infomaniak's API (including scheme).",
                         },
                         "token": schema.StringAttribute{
-                                Required:            os.Getenv(INFOMANIAK_TOKEN) == "",
-                                Optional:            os.Getenv(INFOMANIAK_TOKEN) != "",
+                                Optional:            true,
                                 Sensitive:           true,
                                 Description:         "The token used for authenticating against Infomaniak's API.",
                                 MarkdownDescription: "The token used for authenticating against Infomaniak's API.",
@@ -2988,7 +2991,7 @@ func (p *IkProvider) Configure(ctx context.Context, req provider.ConfigureReques
                 <span class="cov0" title="0">resp.Diagnostics.AddAttributeError(
                         path.Root("token"),
                         "Unknown Infomaniak API Token",
-                        "The provider cannot create the Infomaniak API client as there is an unknown configuration value for the Infomaniak API username. "+
+                        "The provider cannot create the Infomaniak API client as there is an unknown configuration value for the Infomaniak API token. "+
                                 "Either target apply the source of the value first, set the value statically in the configuration, or use the INFOMANIAK_TOKEN environment variable.",
                 )
 </span>        }
@@ -3017,10 +3020,10 @@ func (p *IkProvider) Configure(ctx context.Context, req provider.ConfigureReques
 </span>
         <span class="cov7" title="84">if token == "" </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddAttributeError(
-                        path.Root("username"),
-                        "Missing Infomaniak API Username",
-                        "The provider cannot create the Infomaniak API client as there is a missing or empty value for the Infomaniak API username. "+
-                                "Set the username value in the configuration or use the INFOMANIAK_TOKEN environment variable. "+
+                        path.Root("token"),
+                        "Missing Infomaniak API Token",
+                        "The provider cannot create the Infomaniak API client as there is a missing or empty value for the Infomaniak API token. "+
+                                "Set the token value in the configuration or use the INFOMANIAK_TOKEN environment variable. "+
                                 "If either is already set, ensure the value is not empty.",
                 )
 </span>        }
@@ -3366,7 +3369,7 @@ func (r *dbaasBackupScheduleResource) ImportState(ctx context.Context, req resou
         <span class="cov0" title="0">if len(idParts) != 4 || idParts[0] == "" || idParts[1] == "" || idParts[2] == "" || idParts[3] == "" </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError(
                         "Unexpected Import Identifier",
-                        fmt.Sprintf("Expected import identifier with format: public_cloud_id,public_cloud_project_id,id. Got: %q", req.ID),
+                        fmt.Sprintf("Expected import identifier with format: public_cloud_id,public_cloud_project_id,dbaas_id,id. Got: %q", req.ID),
                 )
                 return
 </span>        }
@@ -6605,7 +6608,7 @@ func (r *kaasInstancePoolResource) Delete(ctx context.Context, req resource.Dele
         )
         if err != nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError(
-                        "Error when deleting KaaS",
+                        "Error when deleting KaaS Instance Pool",
                         err.Error(),
                 )
                 return
