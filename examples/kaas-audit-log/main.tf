@@ -25,7 +25,7 @@ resource "infomaniak_kaas" "create_kluster" {
   apiserver = {
     audit = {
       webhook_config = file(var.audit_logs_webhook_filename)
-      policy = file(var.audit_logs_policy_filename)
+      policy         = file(var.audit_logs_policy_filename)
     }
   }
 }

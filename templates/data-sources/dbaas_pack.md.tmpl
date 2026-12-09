@@ -1,0 +1,36 @@
+---
+page_title: "infomaniak_dbaas_pack"
+subcategory: "DBaaS"
+description: |-
+  The infomaniak_dbaas_pack data source allows the user to read information about DBaaS packs
+---
+
+# infomaniak_dbaas_pack
+
+The `infomaniak_dbaas_pack` data source allows the user to read information about DBaaS packs.
+
+## Example using pack name
+
+```hcl
+data "infomaniak_dbaas_pack" "db-packs-data" {
+  type = "mysql"
+  name = "business-db-4"
+}
+```
+
+## Example using resources
+
+```hcl
+data "infomaniak_dbaas_pack" "db-packs-data" {
+  type = "mysql"
+
+  instances = 2
+  cpu       = 2
+  ram       = 8
+  storage   = 160
+}
+```
+
+At least one of `name`, `instances`, `cpu`, `ram` or `storage` is required.
+
+{{ .SchemaMarkdown | trimspace }}

@@ -2,88 +2,53 @@ name: Go Tests
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: []
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - name: Install Task
-      uses: arduino/setup-task@b91d5d2c96a56797b48ac1e0e89220bf64044611
-    
-    - name: Set up Go
-      uses: actions/setup-go@v4
-      with:
-        go-version-file: 'go.mod'
+      - name: Install Task
+        uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
 
-    - name: Download dependencies
-      run: go mod download
-    
-    - name: Setup dev terraform
-      run: |
-        go env -w GOPATH=$HOME/go
-        mkdir -p $HOME/.terraform.d/plugins/
-        echo 'provider_installation {
-          dev_overrides {
-            "registry.terraform.io/Infomaniak/infomaniak" = "'$HOME'/go/bin"
-          }
-          direct {}
-        }' > $HOME/.terraformrc
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: "go.mod"
 
-    - name: Testing pipeline
-      run: task
+      - name: Download dependencies
+        run: go mod download
 
-    - name: Upload test reports
-      id: artifact-upload-step
-      uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: test-reports
-        path: |
-          reports/
-          !reports/*.tmp
-    
-    - name: Deploy to GitHub Pages
-      uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: reports/deploy
-        destination_dir: ${{ github.ref == 'refs/heads/main' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
-        user_name: github-actions[bot]
-        user_email: github-actions[bot]@users.noreply.github.com
+      - name: Setup dev terraform
+        run: |
+          go env -w GOPATH="$HOME/go"
+          mkdir -p "$HOME/.terraform.d/plugins/"
+          echo "provider_installation {
+            dev_overrides {
+              \"registry.terraform.io/Infomaniak/infomaniak\" = \"$HOME/go/bin\"
+            }
+            direct {}
+          }" > "$HOME/.terraformrc"
 
-    - name: Cobertura pull request comment unit test
-      if: github.event_name == 'pull_request'
-      uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb
-      with:
-        report_name: Pure Unit test coverage
-        path: reports/unit/cobertura.xml
-        only_changed_files: true
-        minimum_coverage: 0
+      - name: Testing pipeline
+        run: task ci
 
-    - name: Cobertura pull request comment global coverage
-      if: github.event_name == 'pull_request'
-      uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb
-      with:
-        report_name: Global test coverage
-        path: reports/acceptance/cobertura.xml
-        only_changed_files: true
-        minimum_coverage: 10
-
-    - name: Comment PR
-      if: github.event_name == 'pull_request'
-      uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b
-      with:
-        message: |
-          ## 📊 Test Reports Available
-          
-          🔍 **Unit Test Results**: [View Detailed Report](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/coverage_unit.html)
-          
-          🔍 **Acceptance Mocked Test Results**: [View Detailed Report](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/coverage_mocked_acceptance.html)
-
-          📦 [Download archive](${{ steps.artifact-upload-step.outputs.artifact-url }}) test reports to see details
-        comment-tag: test-reports
+      - name: Upload test reports
+        id: artifact-upload-step
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            reports/
+            !reports/*.tmp

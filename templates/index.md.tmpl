@@ -1,0 +1,40 @@
+---
+page_title: "Provider: Infomaniak"
+sidebar_current: "docs-infomaniak-index"
+description: |-
+  The Infomaniak Provider is used to interact with Infomaniak's resources. The provider needs to be configured with the proper credentials before it can be used.
+---
+
+# Infomaniak Provider
+
+The Infomaniak Provider is used to interact with Infomaniak's resources.
+
+-> **Note:** Depending on your needs, you may need additional providers.
+
+Use the navigation on the left to read about the available resources.
+
+## Configuration
+
+To configure the provider you will need an API token. Instructions on how to generate one may be found [here](https://www.infomaniak.com/en/support/faq/2582/generate-and-manage-infomaniak-api-tokens).
+
+```hcl
+terraform {
+  required_providers {
+    infomaniak = {
+      source = "Infomaniak/infomaniak"
+    }
+  }
+}
+
+provider "infomaniak" {
+  host  = "https://api.infomaniak.com"
+  token = "xxxxxxxxxxx"
+}
+```
+
+Alternatively, you can configure these variables with the following environment variables:
+
+- `INFOMANIAK_HOST`
+- `INFOMANIAK_TOKEN`
+
+{{ .SchemaMarkdown | trimspace }}

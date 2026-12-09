@@ -1,0 +1,22 @@
+---
+page_title: "infomaniak_kaas"
+subcategory: "KaaS"
+description: |-
+  The infomaniak_kaas data source allows the user to read information about a KaaS project
+---
+
+# infomaniak_kaas
+
+The `infomaniak_kaas` data source allows the user to read information about a KaaS project.
+
+## Example
+
+```hcl
+data "infomaniak_kaas" "kluster" {
+  public_cloud_id         = xxxxx
+  public_cloud_project_id = yyyyy
+  id                      = zzzzz
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

@@ -12,7 +12,7 @@ func getZoneResourceSchema() schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"fqdn": schema.StringAttribute{
 				Required:            true,
-				MarkdownDescription: "The fqdn of the zone",
+				MarkdownDescription: "The FQDN of the zone.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -25,6 +25,6 @@ func getZoneResourceSchema() schema.Schema {
 				},
 			},
 		},
-		MarkdownDescription: "The Zone resource allows the user to manage a zone for a domain project",
+		MarkdownDescription: "The zone resource allows the user to manage a zone for a domain project.",
 	}
 }

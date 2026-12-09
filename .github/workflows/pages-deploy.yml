@@ -1,0 +1,96 @@
+name: Pages Deploy
+
+on:
+  workflow_run:
+    workflows: [ Go Tests ]
+    types: [ completed ]
+
+permissions:
+  actions: read
+  checks: write
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pages-deploy-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download test reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-reports
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reports
+
+      - name: Resolve report destination
+        id: dest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event.workflow_run.event }}" = "pull_request" ]; then
+            pr=$(gh api "repos/${{ github.repository }}/commits/${{ github.event.workflow_run.head_sha }}/pulls" --jq '.[0].number')
+            echo "destination=pr-$pr" >> "$GITHUB_OUTPUT"
+            echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          else
+            echo "destination=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolve artifact URL
+        id: artifact
+        if: steps.dest.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/artifacts" --jq '.artifacts[] | select(.name == "test-reports") | "https://github.com/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/artifacts/" + (.id | tostring)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to GitHub Pages
+        if: steps.dest.outputs.destination != ''
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: reports/deploy
+          destination_dir: ${{ steps.dest.outputs.destination }}
+          user_name: github-actions[bot]
+          user_email: github-actions[bot]@users.noreply.github.com
+
+      - name: Cobertura pull request comment unit test
+        if: steps.dest.outputs.pr != ''
+        uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb # v14
+        with:
+          report_name: Pure Unit test coverage
+          path: reports/unit/cobertura.xml
+          only_changed_files: true
+          minimum_coverage: 0
+          pull_request_number: ${{ steps.dest.outputs.pr }}
+
+      - name: Cobertura pull request comment global coverage
+        if: steps.dest.outputs.pr != ''
+        uses: 5monkeys/cobertura-action@ee5787cc56634acddedc51f21c7947985531e6eb # v14
+        with:
+          report_name: Global test coverage
+          path: reports/acceptance/cobertura.xml
+          only_changed_files: true
+          minimum_coverage: 10
+          pull_request_number: ${{ steps.dest.outputs.pr }}
+
+      - name: Comment PR
+        if: steps.dest.outputs.pr != ''
+        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3.0.1
+        with:
+          pr-number: ${{ steps.dest.outputs.pr }}
+          message: |
+            ## 📊 Test Reports Available
+
+            🔍 **Unit Test Results**: [View Detailed Report](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ steps.dest.outputs.pr }}/coverage_unit.html)
+
+            🔍 **Acceptance Mocked Test Results**: [View Detailed Report](https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ steps.dest.outputs.pr }}/coverage_mocked_acceptance.html)
+
+            📦 [Download archive](${{ steps.artifact.outputs.url }}) test reports to see details
+          comment-tag: test-reports
