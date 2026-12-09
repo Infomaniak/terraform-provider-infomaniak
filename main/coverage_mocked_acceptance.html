@@ -149,7 +149,7 @@
 				
 				<option value="file46">terraform-provider-infomaniak/internal/services/kaas/register.go (100.0%)</option>
 				
-				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (85.6%)</option>
+				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (86.9%)</option>
 				
 				</select>
 			</div>
@@ -742,7 +742,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // Delete DBaaS cache if old
-                <span class="cov9" title="315">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="316">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -752,15 +752,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="315">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="316">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov3" title="4">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov2" title="3">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="315">return</span>
+                <span class="cov9" title="316">return</span>
         }
 
         // Create DBaaS tmp file for caching
-        <span class="cov3" title="4">_, err = os.Create(mockedApiStatePath)
+        <span class="cov2" title="3">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -1936,7 +1936,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="312">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="299">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1946,15 +1946,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="312">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="299">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov4" title="7">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov5" title="20">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="312">return</span>
+                <span class="cov9" title="299">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov4" title="7">_, err = os.Create(mockedApiStatePath)
+        <span class="cov5" title="20">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -7719,9 +7719,7 @@ func ConvertIntsToStrings(input map[string]any) map[string]any {
                 case uint, uint8, uint16, uint32, uint64, int, int8, int16, int32, int64, float32, float64:
                         <span class="cov0" title="0">output[key] = fmt.Sprint(typedValue)</span>
                 case map[string]any:
-                        <span class="cov0" title="0">newOutput := make(map[string]any)
-                        ConvertIntsToStrings(typedValue)
-                        output[key] = newOutput</span>
+                        <span class="cov0" title="0">output[key] = ConvertIntsToStrings(typedValue)</span>
                 default:
                         <span class="cov0" title="0">output[key] = typedValue</span>
                 }
