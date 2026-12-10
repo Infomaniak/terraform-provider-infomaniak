@@ -1940,7 +1940,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="298">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="300">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1950,15 +1950,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="298">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="300">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov5" title="21">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov5" title="19">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="298">return</span>
+                <span class="cov9" title="300">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov5" title="21">_, err = os.Create(mockedApiStatePath)
+        <span class="cov5" title="19">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -3862,6 +3862,9 @@ func getDbaasDataSourceSchema() schema.Schema {
 import (
         "context"
 
+        "terraform-provider-infomaniak/internal/utils"
+
+        "github.com/hashicorp/terraform-plugin-framework/diag"
         "github.com/hashicorp/terraform-plugin-framework/resource"
         "github.com/hashicorp/terraform-plugin-framework/resource/schema"
         "github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -4031,12 +4034,25 @@ func GetV0Schema() *schema.Schema {
 </span>        }
 }
 
+func mapToDynamic(ctx context.Context, m types.Map, diags *diag.Diagnostics) types.Dynamic {
+        <span class="cov0" title="0">if m.IsUnknown() </span>{
+                <span class="cov0" title="0">return types.DynamicUnknown()
+</span>        }
+
+        <span class="cov0" title="0">dyn, d := utils.ConvertMapToDynamicObject(ctx, m.Elements())
+        diags.Append(d...)
+        return dyn</span>
+}
+
 func StateUpgrader(ctx context.Context, request resource.UpgradeStateRequest, response *resource.UpgradeStateResponse) {
         <span class="cov0" title="0">var state DBaasModelV0
 </span>
         // Read Terraform plan data into the model
         <span class="cov0" title="0">response.Diagnostics.Append(request.State.Get(ctx, &amp;state)...)
-</span>
+        if response.Diagnostics.HasError() </span>{
+                <span class="cov0" title="0">return
+</span>        }
+
         <span class="cov0" title="0">var newState DBaasModelV1
 </span>
         <span class="cov0" title="0">newState.PublicCloudId = state.PublicCloudId
@@ -4058,13 +4074,13 @@ func StateUpgrader(ctx context.Context, request resource.UpgradeStateRequest, re
 </span>
         <span class="cov0" title="0">newState.AllowedCIDRs = state.AllowedCIDRs
 </span>
-        <span class="cov0" title="0">newState.EffectiveConfiguration = types.DynamicNull()
-        if state.Configuration.IsUnknown() </span>{
-                <span class="cov0" title="0">newState.Configuration = types.DynamicUnknown()
-                return
+        <span class="cov0" title="0">newState.Configuration = mapToDynamic(ctx, state.Configuration, &amp;response.Diagnostics)
+        newState.EffectiveConfiguration = mapToDynamic(ctx, state.EffectiveConfiguration, &amp;response.Diagnostics)
+        if response.Diagnostics.HasError() </span>{
+                <span class="cov0" title="0">return
 </span>        }
-        <span class="cov0" title="0">newState.Configuration = types.DynamicNull()
-        response.Diagnostics.Append(response.State.Set(ctx, &amp;newState)...)</span>
+
+        <span class="cov0" title="0">response.Diagnostics.Append(response.State.Set(ctx, &amp;newState)...)</span>
 }
 </pre>
 		
