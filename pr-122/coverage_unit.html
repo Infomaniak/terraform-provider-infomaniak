@@ -105,7 +105,7 @@
 				
 				<option value="file24">terraform-provider-infomaniak/internal/services/dbaas/dbaas_data_source_schema.go (0.0%)</option>
 				
-				<option value="file25">terraform-provider-infomaniak/internal/services/dbaas/dbaas_migration/state_upgrade_0_to_1.go (99.4%)</option>
+				<option value="file25">terraform-provider-infomaniak/internal/services/dbaas/dbaas_migration/state_upgrade_0_to_1.go (98.4%)</option>
 				
 				<option value="file26">terraform-provider-infomaniak/internal/services/dbaas/dbaas_pack_data_source.go (0.0%)</option>
 				
@@ -3995,7 +3995,10 @@ func StateUpgrader(ctx context.Context, request resource.UpgradeStateRequest, re
 </span>
         // Read Terraform plan data into the model
         <span class="cov8" title="1">response.Diagnostics.Append(request.State.Get(ctx, &amp;state)...)
-</span>
+        if response.Diagnostics.HasError() </span>{
+                <span class="cov0" title="0">return
+</span>        }
+
         <span class="cov8" title="1">var newState DBaasModelV1
 </span>
         <span class="cov8" title="1">newState.PublicCloudId = state.PublicCloudId
