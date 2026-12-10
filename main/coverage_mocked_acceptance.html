@@ -113,7 +113,7 @@
 				
 				<option value="file28">terraform-provider-infomaniak/internal/services/dbaas/dbaas_pack_data_source_schema.go (100.0%)</option>
 				
-				<option value="file29">terraform-provider-infomaniak/internal/services/dbaas/dbaas_resource.go (55.6%)</option>
+				<option value="file29">terraform-provider-infomaniak/internal/services/dbaas/dbaas_resource.go (55.2%)</option>
 				
 				<option value="file30">terraform-provider-infomaniak/internal/services/dbaas/dbaas_resource_schema.go (100.0%)</option>
 				
@@ -149,7 +149,7 @@
 				
 				<option value="file46">terraform-provider-infomaniak/internal/services/kaas/register.go (100.0%)</option>
 				
-				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (86.9%)</option>
+				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (85.0%)</option>
 				
 				</select>
 			</div>
@@ -1940,7 +1940,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="309">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="298">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1950,15 +1950,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="309">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="298">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov4" title="10">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov5" title="21">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="309">return</span>
+                <span class="cov9" title="298">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov4" title="10">_, err = os.Create(mockedApiStatePath)
+        <span class="cov5" title="21">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -3278,6 +3278,7 @@ func (r *dbaasBackupScheduleResource) Update(ctx context.Context, req resource.U
         )
         if !ok &amp;&amp; err == nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError("Unknown Backup Schedule error", "")
+                return
 </span>        }
         <span class="cov0" title="0">if err != nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError(
@@ -4621,7 +4622,10 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
         <span class="cov0" title="0">cidrs := make([]string, 0, len(data.AllowedCIDRs.Elements()))
         resp.Diagnostics.Append(data.AllowedCIDRs.ElementsAs(ctx, &amp;cidrs, false)...)
-        allowedCIDRs := dbaas.AllowedCIDRs{
+        if resp.Diagnostics.HasError() </span>{
+                <span class="cov0" title="0">return
+</span>        }
+        <span class="cov0" title="0">allowedCIDRs := dbaas.AllowedCIDRs{
                 IpFilters: cidrs,
 </span>        }
         <span class="cov0" title="0">ok, err := r.client.DBaas.PatchIpFilters(
@@ -4632,6 +4636,7 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
         )
         if !ok &amp;&amp; err == nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError("Unknown IP filter error", "")
+                return
 </span>        }
         <span class="cov0" title="0">if err != nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError(
@@ -4798,13 +4803,15 @@ func refreshEffectiveConfiguration(apiClient dbaas.Api, publicCloudId, publicClo
                 return types.DynamicNull(), diags
 </span>        }
 
-        <span class="cov3" title="5">jsonEffectiveSettigs, err := json.Marshal(effectiveSettings)
+        <span class="cov3" title="5">jsonEffectiveSettings, err := json.Marshal(effectiveSettings)
         if err != nil </span>{
-                <span class="cov0" title="0">diags.AddError("could not marshall", "effective settings json marshall fail")
+                <span class="cov0" title="0">diags.AddError("could not marshal", fmt.Sprintf("could not marshal effective settings: %v", err))
+                return types.DynamicNull(), diags
 </span>        }
-        <span class="cov3" title="5">dynamicObj, err := dynamic.FromJSONImplied(jsonEffectiveSettigs)
+        <span class="cov3" title="5">dynamicObj, err := dynamic.FromJSONImplied(jsonEffectiveSettings)
         if err != nil </span>{
-                <span class="cov0" title="0">diags.AddError("could not create dynamic object", "effective settings dynamic object from json creation failure")
+                <span class="cov0" title="0">diags.AddError("could not create dynamic object", fmt.Sprintf("could not create dynamic object from effective settings: %v", err))
+                return types.DynamicNull(), diags
 </span>        }
 
         <span class="cov3" title="5">return dynamicObj, diags</span>
@@ -7625,11 +7632,13 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
                         // The user changed the value from an other source than terraform
                         <span class="cov1" title="1">stateEffectiveTfValue, err := stateEffectiveValue.ToTerraformValue(ctx)
                         if err != nil </span>{
-                                <span class="cov0" title="0">diags.AddError("could not get terraform value", "could not get a state effective value")
+                                <span class="cov0" title="0">diags.AddError("could not get terraform value", fmt.Sprintf("could not get a state effective value: %v", err))
+                                return types.DynamicNull(), types.DynamicNull(), diags
 </span>                        }
                         <span class="cov1" title="1">incomingEffectiveTfValue, err := incomingEffectiveValue.ToTerraformValue(ctx)
                         if err != nil </span>{
-                                <span class="cov0" title="0">diags.AddError("could not get terraform value", "could not get an incoming from api effective value")
+                                <span class="cov0" title="0">diags.AddError("could not get terraform value", fmt.Sprintf("could not get an incoming from api effective value: %v", err))
+                                return types.DynamicNull(), types.DynamicNull(), diags
 </span>                        }
                         <span class="cov1" title="1">if !stateEffectiveTfValue.Equal(incomingEffectiveTfValue) </span>{
                                 <span class="cov0" title="0">local[incomingEffectiveKey] = incomingEffectiveValue
@@ -7680,6 +7689,7 @@ func ConvertDynamicObjectToMapAny(dyn types.Dynamic) (map[string]any, diag.Diagn
         <span class="cov0" title="0">body, err := dynamic.ToJSON(dyn)
         if err != nil </span>{
                 <span class="cov0" title="0">diags.AddError("json error", fmt.Sprintf("could not convert dynamic to json: %v", err))
+                return nil, diags
 </span>        }
 
         <span class="cov0" title="0">err = json.Unmarshal(body, &amp;converted)

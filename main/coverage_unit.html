@@ -149,7 +149,7 @@
 				
 				<option value="file46">terraform-provider-infomaniak/internal/test/testing.go (0.0%)</option>
 				
-				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (83.8%)</option>
+				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (82.0%)</option>
 				
 				<option value="file48">terraform-provider-infomaniak/main.go (0.0%)</option>
 				
@@ -3224,6 +3224,7 @@ func (r *dbaasBackupScheduleResource) Update(ctx context.Context, req resource.U
         )
         if !ok &amp;&amp; err == nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError("Unknown Backup Schedule error", "")
+                return
 </span>        }
         <span class="cov0" title="0">if err != nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError(
@@ -4567,7 +4568,10 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
         <span class="cov0" title="0">cidrs := make([]string, 0, len(data.AllowedCIDRs.Elements()))
         resp.Diagnostics.Append(data.AllowedCIDRs.ElementsAs(ctx, &amp;cidrs, false)...)
-        allowedCIDRs := dbaas.AllowedCIDRs{
+        if resp.Diagnostics.HasError() </span>{
+                <span class="cov0" title="0">return
+</span>        }
+        <span class="cov0" title="0">allowedCIDRs := dbaas.AllowedCIDRs{
                 IpFilters: cidrs,
 </span>        }
         <span class="cov0" title="0">ok, err := r.client.DBaas.PatchIpFilters(
@@ -4578,6 +4582,7 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
         )
         if !ok &amp;&amp; err == nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError("Unknown IP filter error", "")
+                return
 </span>        }
         <span class="cov0" title="0">if err != nil </span>{
                 <span class="cov0" title="0">resp.Diagnostics.AddError(
@@ -4744,13 +4749,15 @@ func refreshEffectiveConfiguration(apiClient dbaas.Api, publicCloudId, publicClo
                 return types.DynamicNull(), diags
 </span>        }
 
-        <span class="cov0" title="0">jsonEffectiveSettigs, err := json.Marshal(effectiveSettings)
+        <span class="cov0" title="0">jsonEffectiveSettings, err := json.Marshal(effectiveSettings)
         if err != nil </span>{
-                <span class="cov0" title="0">diags.AddError("could not marshall", "effective settings json marshall fail")
+                <span class="cov0" title="0">diags.AddError("could not marshal", fmt.Sprintf("could not marshal effective settings: %v", err))
+                return types.DynamicNull(), diags
 </span>        }
-        <span class="cov0" title="0">dynamicObj, err := dynamic.FromJSONImplied(jsonEffectiveSettigs)
+        <span class="cov0" title="0">dynamicObj, err := dynamic.FromJSONImplied(jsonEffectiveSettings)
         if err != nil </span>{
-                <span class="cov0" title="0">diags.AddError("could not create dynamic object", "effective settings dynamic object from json creation failure")
+                <span class="cov0" title="0">diags.AddError("could not create dynamic object", fmt.Sprintf("could not create dynamic object from effective settings: %v", err))
+                return types.DynamicNull(), diags
 </span>        }
 
         <span class="cov0" title="0">return dynamicObj, diags</span>
@@ -7636,11 +7643,13 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
                         // The user changed the value from an other source than terraform
                         <span class="cov8" title="1">stateEffectiveTfValue, err := stateEffectiveValue.ToTerraformValue(ctx)
                         if err != nil </span>{
-                                <span class="cov0" title="0">diags.AddError("could not get terraform value", "could not get a state effective value")
+                                <span class="cov0" title="0">diags.AddError("could not get terraform value", fmt.Sprintf("could not get a state effective value: %v", err))
+                                return types.DynamicNull(), types.DynamicNull(), diags
 </span>                        }
                         <span class="cov8" title="1">incomingEffectiveTfValue, err := incomingEffectiveValue.ToTerraformValue(ctx)
                         if err != nil </span>{
-                                <span class="cov0" title="0">diags.AddError("could not get terraform value", "could not get an incoming from api effective value")
+                                <span class="cov0" title="0">diags.AddError("could not get terraform value", fmt.Sprintf("could not get an incoming from api effective value: %v", err))
+                                return types.DynamicNull(), types.DynamicNull(), diags
 </span>                        }
                         <span class="cov8" title="1">if !stateEffectiveTfValue.Equal(incomingEffectiveTfValue) </span>{
                                 <span class="cov8" title="1">local[incomingEffectiveKey] = incomingEffectiveValue
@@ -7691,6 +7700,7 @@ func ConvertDynamicObjectToMapAny(dyn types.Dynamic) (map[string]any, diag.Diagn
         <span class="cov0" title="0">body, err := dynamic.ToJSON(dyn)
         if err != nil </span>{
                 <span class="cov0" title="0">diags.AddError("json error", fmt.Sprintf("could not convert dynamic to json: %v", err))
+                return nil, diags
 </span>        }
 
         <span class="cov0" title="0">err = json.Unmarshal(body, &amp;converted)
