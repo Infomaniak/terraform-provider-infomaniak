@@ -10,6 +10,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func v0ObjectType() tftypes.Type {
@@ -143,89 +145,77 @@ func dynamicStringAttributes(t *testing.T, dyn types.Dynamic) map[string]string 
 	return attributes
 }
 
-func TestStateUpgrader_CopiesScalarState(t *testing.T) {
-	response, upgraded := runUpgrader(t,
-		tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, map[string]tftypes.Value{
-			"maintenance_dow":  tftypes.NewValue(tftypes.String, "monday"),
-			"maintenance_time": tftypes.NewValue(tftypes.String, "03:00:00"),
-		}),
-		tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, map[string]tftypes.Value{
-			"maintenance_dow":  tftypes.NewValue(tftypes.String, "monday"),
-			"maintenance_time": tftypes.NewValue(tftypes.String, "03:00:00"),
-		}),
-	)
+func stringMapValue(values map[string]string) tftypes.Value {
+	elements := make(map[string]tftypes.Value, len(values))
+	for key, value := range values {
+		elements[key] = tftypes.NewValue(tftypes.String, value)
+	}
+	return tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, elements)
+}
 
-	if response.Diagnostics.HasError() {
-		t.Fatalf("unexpected upgrade diagnostics: %v", response.Diagnostics)
-	}
-	if upgraded.PublicCloudId.ValueInt64() != 1 {
-		t.Errorf("public_cloud_id not copied, got %v", upgraded.PublicCloudId.ValueInt64())
-	}
-	if upgraded.Id.ValueInt64() != 3 {
-		t.Errorf("id not copied, got %v", upgraded.Id.ValueInt64())
-	}
-	if upgraded.Name.ValueString() != "test-dbaas" {
-		t.Errorf("name not copied, got %v", upgraded.Name.ValueString())
-	}
-
-	expectedConfiguration := map[string]string{"maintenance_dow": "monday", "maintenance_time": "03:00:00"}
-	if diff := compareMaps(expectedConfiguration, dynamicStringAttributes(t, upgraded.Configuration)); diff != "" {
-		t.Errorf("configuration not preserved during upgrade:\n%s", diff)
-	}
-	if diff := compareMaps(expectedConfiguration, dynamicStringAttributes(t, upgraded.EffectiveConfiguration)); diff != "" {
-		t.Errorf("effective_configuration not preserved during upgrade:\n%s", diff)
+func expectDynamicStringMap(expected map[string]string) func(t *testing.T, dyn types.Dynamic) {
+	return func(t *testing.T, dyn types.Dynamic) {
+		t.Helper()
+		assert.Equal(t, expected, dynamicStringAttributes(t, dyn))
 	}
 }
 
-func TestStateUpgrader_UnknownConfigurationWritesState(t *testing.T) {
-	response, upgraded := runUpgrader(t,
-		tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, tftypes.UnknownValue),
-		tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, map[string]tftypes.Value{}),
-	)
-
-	if response.Diagnostics.HasError() {
-		t.Fatalf("unexpected upgrade diagnostics: %v", response.Diagnostics)
-	}
-	if !upgraded.Configuration.IsUnknown() {
-		t.Errorf("configuration should stay unknown, got %v", upgraded.Configuration)
-	}
-	if upgraded.PublicCloudId.ValueInt64() != 1 {
-		t.Errorf("state was not written when configuration is unknown, public_cloud_id got %v", upgraded.PublicCloudId.ValueInt64())
-	}
+func expectUnknownDynamic(t *testing.T, dyn types.Dynamic) {
+	t.Helper()
+	assert.True(t, dyn.IsUnknown())
 }
 
-func TestStateUpgrader_NullConfigurationStaysNull(t *testing.T) {
-	response, upgraded := runUpgrader(t,
-		tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, nil),
-		tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, nil),
-	)
-
-	if response.Diagnostics.HasError() {
-		t.Fatalf("unexpected upgrade diagnostics: %v", response.Diagnostics)
-	}
-	if !upgraded.Configuration.IsNull() {
-		t.Errorf("configuration should stay null, got %v", upgraded.Configuration)
-	}
-	if !upgraded.EffectiveConfiguration.IsNull() {
-		t.Errorf("effective_configuration should stay null, got %v", upgraded.EffectiveConfiguration)
-	}
-	if upgraded.PublicCloudId.ValueInt64() != 1 {
-		t.Errorf("state was not written when configuration is null, public_cloud_id got %v", upgraded.PublicCloudId.ValueInt64())
-	}
+func expectNullDynamic(t *testing.T, dyn types.Dynamic) {
+	t.Helper()
+	assert.True(t, dyn.IsNull())
 }
 
-func compareMaps(expected, actual map[string]string) string {
-	if len(expected) != len(actual) {
-		return "length mismatch"
+func TestStateUpgrader(t *testing.T) {
+	maintenanceSettings := map[string]string{
+		"maintenance_dow":  "monday",
+		"maintenance_time": "03:00:00",
 	}
-	for key, expectedValue := range expected {
-		actualValue, ok := actual[key]
-		if !ok {
-			return "missing key: " + key
-		}
-		if expectedValue != actualValue {
-			return "key " + key + ": expected " + expectedValue + ", got " + actualValue
-		}
+
+	testCases := map[string]struct {
+		configuration          tftypes.Value
+		effectiveConfiguration tftypes.Value
+		checkConfiguration     func(t *testing.T, dyn types.Dynamic)
+		checkEffective         func(t *testing.T, dyn types.Dynamic)
+	}{
+		"copies scalar state and preserves both configurations": {
+			configuration:          stringMapValue(maintenanceSettings),
+			effectiveConfiguration: stringMapValue(maintenanceSettings),
+			checkConfiguration:     expectDynamicStringMap(maintenanceSettings),
+			checkEffective:         expectDynamicStringMap(maintenanceSettings),
+		},
+		"keeps unknown configuration and still writes state": {
+			configuration:          tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, tftypes.UnknownValue),
+			effectiveConfiguration: stringMapValue(map[string]string{}),
+			checkConfiguration:     expectUnknownDynamic,
+		},
+		"keeps null configurations and still writes state": {
+			configuration:          tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, nil),
+			effectiveConfiguration: tftypes.NewValue(tftypes.Map{ElementType: tftypes.String}, nil),
+			checkConfiguration:     expectNullDynamic,
+			checkEffective:         expectNullDynamic,
+		},
 	}
-	return ""
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			response, upgraded := runUpgrader(t, testCase.configuration, testCase.effectiveConfiguration)
+
+			require.False(t, response.Diagnostics.HasError(), "unexpected upgrade diagnostics: %v", response.Diagnostics)
+			assert.Equal(t, int64(1), upgraded.PublicCloudId.ValueInt64())
+			assert.Equal(t, int64(3), upgraded.Id.ValueInt64())
+			assert.Equal(t, "test-dbaas", upgraded.Name.ValueString())
+
+			if testCase.checkConfiguration != nil {
+				testCase.checkConfiguration(t, upgraded.Configuration)
+			}
+			if testCase.checkEffective != nil {
+				testCase.checkEffective(t, upgraded.EffectiveConfiguration)
+			}
+		})
+	}
 }
