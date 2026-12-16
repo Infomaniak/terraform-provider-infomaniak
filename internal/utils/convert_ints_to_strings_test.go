@@ -1,64 +1,65 @@
 package utils_test
 
 import (
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
 
 	"terraform-provider-infomaniak/internal/utils"
 )
 
-var _ = Describe("ConvertIntsToStrings", func() {
-	It("should convert top-level numbers to strings", func() {
-		input := map[string]any{
-			"max_connections": 100,
-			"ratio":           0.5,
-			"name":            "test",
-		}
-
-		output := utils.ConvertIntsToStrings(input)
-
-		Expect(output).To(Equal(map[string]any{
-			"max_connections": "100",
-			"ratio":           "0.5",
-			"name":            "test",
-		}))
-	})
-
-	It("should convert numbers inside nested maps", func() {
-		input := map[string]any{
-			"mysql": map[string]any{
+func TestConvertIntsToStrings(t *testing.T) {
+	testCases := map[string]struct {
+		input    map[string]any
+		expected map[string]any
+	}{
+		"converts top-level numbers to strings": {
+			input: map[string]any{
 				"max_connections": 100,
-				"slow_query_log":  true,
+				"ratio":           0.5,
+				"name":            "test",
 			},
-		}
-
-		output := utils.ConvertIntsToStrings(input)
-
-		Expect(output).To(Equal(map[string]any{
-			"mysql": map[string]any{
+			expected: map[string]any{
 				"max_connections": "100",
-				"slow_query_log":  true,
+				"ratio":           "0.5",
+				"name":            "test",
 			},
-		}))
-	})
-
-	It("should convert numbers in deeply nested maps", func() {
-		input := map[string]any{
-			"mysql": map[string]any{
-				"options": map[string]any{
-					"max_allowed_packet": 67108864,
+		},
+		"converts numbers inside nested maps": {
+			input: map[string]any{
+				"mysql": map[string]any{
+					"max_connections": 100,
+					"slow_query_log":  true,
 				},
 			},
-		}
-
-		output := utils.ConvertIntsToStrings(input)
-
-		Expect(output).To(Equal(map[string]any{
-			"mysql": map[string]any{
-				"options": map[string]any{
-					"max_allowed_packet": "67108864",
+			expected: map[string]any{
+				"mysql": map[string]any{
+					"max_connections": "100",
+					"slow_query_log":  true,
 				},
 			},
-		}))
-	})
-})
+		},
+		"converts numbers in deeply nested maps": {
+			input: map[string]any{
+				"mysql": map[string]any{
+					"options": map[string]any{
+						"max_allowed_packet": 67108864,
+					},
+				},
+			},
+			expected: map[string]any{
+				"mysql": map[string]any{
+					"options": map[string]any{
+						"max_allowed_packet": "67108864",
+					},
+				},
+			},
+		},
+	}
+
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, testCase.expected, utils.ConvertIntsToStrings(testCase.input))
+		})
+	}
+}

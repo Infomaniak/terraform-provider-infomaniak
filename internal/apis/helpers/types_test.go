@@ -1,44 +1,37 @@
 package helpers
 
 import (
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
-const (
-	BaseURI = "https://example.com"
-)
-
-var _ = Describe("Helpers Tests", func() {
-	Context("Test Api Error Formatting", func() {
-		err := ApiError{
-			Description: "validation",
-			Errors: []*ApiError{
-				{
-					Description: "required",
-					Errors: []*ApiError{
-						{
-							Description: "missing field",
-							Context: ApiErrorContext{
-								Values: []any{"tete", "tata"},
-							},
-						},
-					},
-				},
-				{
-					Description: "required",
-					Errors: []*ApiError{
-						{
-							Description: "missing field",
+func TestApiErrorFormatting(t *testing.T) {
+	err := ApiError{
+		Description: "validation",
+		Errors: []*ApiError{
+			{
+				Description: "required",
+				Errors: []*ApiError{
+					{
+						Description: "missing field",
+						Context: ApiErrorContext{
+							Values: []any{"tete", "tata"},
 						},
 					},
 				},
 			},
-		}
+			{
+				Description: "required",
+				Errors: []*ApiError{
+					{
+						Description: "missing field",
+					},
+				},
+			},
+		},
+	}
 
-		It("should tell the user about missing fields", func() {
-			Expect(err.Error()).To(ContainSubstring("tete"))
-			Expect(err.Error()).To(ContainSubstring("tata"))
-		})
-	})
-})
+	assert.Contains(t, err.Error(), "tete")
+	assert.Contains(t, err.Error(), "tata")
+}
