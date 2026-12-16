@@ -40,7 +40,7 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 
 ## Testing expectations
 
-- Unit tests for every package. The API client suites use ginkgo and gomega (`suite_test.go`) with `httpmock` intercepting the resty transport and canned responses inline.
+- Unit tests for every package. The API client tests use testify (`assert`/`require`) with `httpmock` intercepting the resty transport and canned responses inline.
 - Acceptance mocked tests for every resource and data source: `resource.TestCase` with `IsUnitTest: true` from `terraform-plugin-testing`, fixtures in `internal/services/<service>/tests/{schema,plan}/` loaded with `test.MustGetTestFile`. New resources follow the existing suite shape: schema validation plus plan behavior (empty plans, replace triggers).
 - A mock API for Domain, so Domain resources can run in mocked tests too. `NewMockClient` leaves its `Domain` field nil.
 - Tests for the DBaaS state upgrade (`dbaas_migration`) and for the `internal/dynamic` helpers.
