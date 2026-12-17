@@ -69,19 +69,34 @@ func getDbaasResourceSchema() schema.Schema {
 			}, "The region where the DBaaS will reside."),
 			"host": utils.WithDescription(schema.StringAttribute{
 				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The host to access this database."),
 			"port": utils.WithDescription(schema.StringAttribute{
 				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The port to access this database."),
 			"user": utils.WithDescription(schema.StringAttribute{
 				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The username to access this database."),
 			"password": utils.WithDescription(schema.StringAttribute{
 				Computed:  true,
 				Sensitive: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The password to access this database."),
 			"ca": utils.WithDescription(schema.StringAttribute{
 				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The database CA certificate."),
 			"allowed_cidrs": utils.WithDescription(schema.ListAttribute{
 				Required:    true,
@@ -92,6 +107,9 @@ func getDbaasResourceSchema() schema.Schema {
 			}, "The list of allowed CIDRs to access the database."),
 			"kube_identifier": utils.WithDescription(schema.StringAttribute{
 				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The Kubernetes identifier of the DBaaS."),
 			"configuration": utils.WithDescription(schema.DynamicAttribute{
 				Optional: true,
