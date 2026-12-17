@@ -26,6 +26,10 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
 	local, d := ConvertDynamicObjectToTerraformMap(userDefined)
 	diags.Append(d...)
 
+	if diags.HasError() {
+		return types.DynamicNull(), types.DynamicNull(), diags
+	}
+
 	for incomingEffectiveKey, incomingEffectiveValue := range incomingFromApi {
 		_, localManagerUseKey := local[incomingEffectiveKey]
 		if localManagerUseKey {
@@ -102,6 +106,7 @@ func ConvertDynamicObjectToMapAny(dyn types.Dynamic) (map[string]any, diag.Diagn
 	err = json.Unmarshal(body, &converted)
 	if err != nil {
 		diags.AddError("json error", fmt.Sprintf("could not unmarshall json: %v", err))
+		return nil, diags
 	}
 
 	return converted, diags
