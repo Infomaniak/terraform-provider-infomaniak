@@ -62,6 +62,9 @@ func getKaasResourceSchema() schema.Schema {
 			"kubeconfig": utils.WithDescription(schema.StringAttribute{
 				Computed:  true,
 				Sensitive: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			}, "The kubeconfig generated to access the KaaS project."),
 			"apiserver": utils.WithDescription(schema.SingleNestedAttribute{
 				Optional: true,
