@@ -5,6 +5,7 @@ import (
 	"os"
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider/registry"
+	"terraform-provider-infomaniak/internal/utils"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/function"
@@ -59,19 +60,14 @@ func (p *IkProvider) Metadata(ctx context.Context, req provider.MetadataRequest,
 func (p *IkProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
-			"host": schema.StringAttribute{
-				Optional:            true,
-				Description:         "The base endpoint for Infomaniak's API (including scheme).",
-				MarkdownDescription: "The base endpoint for Infomaniak's API (including scheme).",
-			},
-			"token": schema.StringAttribute{
-				Optional:            true,
-				Sensitive:           true,
-				Description:         "The token used for authenticating against Infomaniak's API.",
-				MarkdownDescription: "The token used for authenticating against Infomaniak's API.",
-			},
+			"host": utils.WithDescription(schema.StringAttribute{
+				Optional: true,
+			}, "The base endpoint for Infomaniak's API (including scheme)."),
+			"token": utils.WithDescription(schema.StringAttribute{
+				Optional:  true,
+				Sensitive: true,
+			}, "The token used for authenticating against Infomaniak's API."),
 		},
-		Description:         "Infomaniak's provider.",
 		MarkdownDescription: "Infomaniak's provider.",
 	}
 }
