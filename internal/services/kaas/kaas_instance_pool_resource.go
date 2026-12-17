@@ -8,7 +8,6 @@ import (
 	"strings"
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/kaas"
-	"terraform-provider-infomaniak/internal/provider"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -56,11 +55,11 @@ func (r *kaasInstancePoolResource) Configure(_ context.Context, req resource.Con
 		return
 	}
 
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			err.Error(),
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 		return
 	}

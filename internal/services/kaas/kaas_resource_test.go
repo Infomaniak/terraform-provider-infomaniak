@@ -3,6 +3,7 @@ package kaas
 import (
 	"fmt"
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/kaas"
 	mockKaas "terraform-provider-infomaniak/internal/apis/kaas/mock"
 	"terraform-provider-infomaniak/internal/provider"
@@ -17,7 +18,7 @@ func TestKaasResource_Schema(t *testing.T) {
 
 	testCases := map[string]resource.TestCase{
 		"resource.kaas.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "resource_kaas_good.tf"),
@@ -30,7 +31,7 @@ func TestKaasResource_Schema(t *testing.T) {
 			},
 		},
 		"resource.kaas.missing_region": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_missing_region.tf"),
@@ -39,7 +40,7 @@ func TestKaasResource_Schema(t *testing.T) {
 			},
 		},
 		"resource.kaas.missing_public_cloud_project_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_missing_public_cloud_project_id.tf"),
@@ -48,7 +49,7 @@ func TestKaasResource_Schema(t *testing.T) {
 			},
 		},
 		"resource.kaas.cant_specify_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_cant_specify_id.tf"),
@@ -57,7 +58,7 @@ func TestKaasResource_Schema(t *testing.T) {
 			},
 		},
 		"resource.kaas.cant_specify_kubeconfig": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_cant_specify_kubeconfig.tf"),
@@ -79,7 +80,7 @@ func TestKaasResource_Plan(t *testing.T) {
 
 	testCases := map[string]resource.TestCase{
 		"resource.kaas.no_changes": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("plan", "resource_kaas_test_no_changes.tf"),
@@ -95,7 +96,7 @@ func TestKaasResource_Plan(t *testing.T) {
 			},
 		},
 		"resource.kaas.change_public_cloud_project_id_causes_replace": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("plan", "resource_kaas_test_change_public_cloud_project_id_1.tf"),
@@ -111,7 +112,7 @@ func TestKaasResource_Plan(t *testing.T) {
 			},
 		},
 		"resource.kaas.change_region_causes_replace": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("plan", "resource_kaas_test_change_region_1.tf"),
@@ -169,7 +170,7 @@ func TestKaasResource_Import(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		IsUnitTest:               true,
-		ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 		Steps: []resource.TestStep{
 			{
 				ResourceName:  "infomaniak_kaas.kluster",
