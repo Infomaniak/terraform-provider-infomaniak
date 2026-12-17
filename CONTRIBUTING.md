@@ -41,8 +41,8 @@ Adjust the path if the binary lives elsewhere on your system. Terraform commands
 
 Two suites are available:
 
-- `go tool task test`: unit tests and mocked acceptance tests. It sets `TF_TESTS_MOCKED=true`; a bare `go test ./...` without it builds a real API client and fails with `Not authorized`.
-- `go tool task testacc`: acceptance tests against the real API (`TF_ACC=1`). They need `INFOMANIAK_HOST` and `INFOMANIAK_TOKEN` set, and create real resources.
+- `go tool task test`: unit tests and mocked acceptance tests (cases flagged `IsUnitTest`; the remaining acceptance cases skip unless `TF_ACC` is set). The provider under test is built with an explicit fake client (see `ProtoV6ProviderFactoriesWithClient` in `internal/provider`), reattached through `TF_ACC_PROVIDER_NAMESPACE`.
+- `go tool task testacc`: the full mocked acceptance suite (`TF_ACC=1`).
 
 Every resource and data source ships with schema validation tests and plan behavior tests (empty plans, replace triggers). Fixtures live in `internal/services/<service>/tests/{schema,plan}/` and are loaded with `test.MustGetTestFile`; the existing suites under `internal/services/` show the expected shape. See [AGENTS.md](AGENTS.md) for the full testing expectations.
 

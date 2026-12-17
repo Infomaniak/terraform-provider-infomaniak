@@ -24,8 +24,7 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 │   ├── dynamic/                    # types.Dynamic helpers: JSON bridge, object validator (used by DBaaS)
 │   ├── provider/
 │   │   ├── provider.go             # IkProvider: schema (host, token), Configure, test factories
-│   │   ├── registry/registry.go    # global registries: slices of resource and data source constructors
-│   │   └── utils.go                # GetApiClient: real client or mock client
+│   │   └── registry/registry.go    # global registries: slices of resource and data source constructors
 │   ├── services/
 │   │   ├── dbaas/                  # resources, data sources, v0 to v1 state upgrade
 │   │   ├── domain/                 # zone and record resources; no tests, no mock
@@ -45,7 +44,7 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 - A mock API for Domain, so Domain resources can run in mocked tests too. `NewMockClient` leaves its `Domain` field nil.
 - Tests for the DBaaS state upgrade (`dbaas_migration`) and for the `internal/dynamic` helpers.
 
-Implementation MRs are expected to bring tests with them. Run the tests with `go tool task test` (mocked suite, no coverage instrumentation); `go tool task test-coverage` adds the coverage reports that `go tool task ci` publishes. A bare `go test` without `TF_TESTS_MOCKED=true` builds a real API client and fails with `Not authorized`.
+Implementation MRs are expected to bring tests with them. Run the tests with `go tool task test` (no coverage instrumentation); `go tool task test-coverage` adds the coverage reports that `go tool task ci` publishes. Acceptance tests build the provider with an explicit fake client (`ProtoV6ProviderFactoriesWithClient`, reattached via `TF_ACC_PROVIDER_NAMESPACE` in the service `TestMain`); cases flagged `IsUnitTest` run in the default suite, the rest need `TF_ACC=1`.
 
 ## Conventions
 
