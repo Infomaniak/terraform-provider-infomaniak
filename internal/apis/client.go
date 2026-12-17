@@ -11,6 +11,7 @@ import (
 	mock_kaas "terraform-provider-infomaniak/internal/apis/kaas/mock"
 
 	implem_domain "terraform-provider-infomaniak/internal/apis/domain/implementation"
+	mock_domain "terraform-provider-infomaniak/internal/apis/domain/mock"
 )
 
 type Client struct {
@@ -23,8 +24,9 @@ type Client struct {
 // It is used for testing or dryrunning
 func NewMockClient() *Client {
 	return &Client{
-		Kaas:  mock_kaas.New(),
-		DBaas: mock_dbaas.New(),
+		Kaas:   mock_kaas.New(),
+		Domain: mock_domain.New(),
+		DBaas:  mock_dbaas.New(),
 	}
 }
 
