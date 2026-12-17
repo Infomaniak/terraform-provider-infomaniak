@@ -149,7 +149,7 @@
 				
 				<option value="file46">terraform-provider-infomaniak/internal/test/testing.go (0.0%)</option>
 				
-				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (74.3%)</option>
+				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (90.4%)</option>
 				
 				<option value="file48">terraform-provider-infomaniak/main.go (0.0%)</option>
 				
@@ -7646,6 +7646,10 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
         <span class="cov8" title="1">local, d := ConvertDynamicObjectToTerraformMap(userDefined)
         diags.Append(d...)
 </span>
+        <span class="cov8" title="1">if diags.HasError() </span>{
+                <span class="cov8" title="1">return types.DynamicNull(), types.DynamicNull(), diags
+</span>        }
+
         <span class="cov8" title="1">for incomingEffectiveKey, incomingEffectiveValue := range incomingFromApi </span>{
                 <span class="cov8" title="1">_, localManagerUseKey := local[incomingEffectiveKey]
                 if localManagerUseKey </span>{
@@ -7693,7 +7697,7 @@ func ConvertDynamicObjectToTerraformMap(dyn types.Dynamic) (map[string]attr.Valu
 
         <span class="cov8" title="1">objVal, ok := dyn.UnderlyingValue().(basetypes.ObjectValue)
         if !ok </span>{
-                <span class="cov0" title="0">diags.AddError(
+                <span class="cov8" title="1">diags.AddError(
                         "Invalid type",
                         fmt.Sprintf("dynamic should be an object, got %T", dyn.UnderlyingValue()),
                 )
@@ -7705,26 +7709,27 @@ func ConvertDynamicObjectToTerraformMap(dyn types.Dynamic) (map[string]attr.Valu
 
 // ConvertDynamicObjectToMapAny will transform a Dynamic terraform object into a map of any go values
 func ConvertDynamicObjectToMapAny(dyn types.Dynamic) (map[string]any, diag.Diagnostics) {
-        <span class="cov0" title="0">var diags diag.Diagnostics
+        <span class="cov8" title="1">var diags diag.Diagnostics
 </span>
-        <span class="cov0" title="0">converted := make(map[string]any)
+        <span class="cov8" title="1">converted := make(map[string]any)
 </span>
-        <span class="cov0" title="0">if dyn.IsNull() || dyn.IsUnknown() </span>{
+        <span class="cov8" title="1">if dyn.IsNull() || dyn.IsUnknown() </span>{
                 <span class="cov0" title="0">return converted, diags
 </span>        }
 
-        <span class="cov0" title="0">body, err := dynamic.ToJSON(dyn)
+        <span class="cov8" title="1">body, err := dynamic.ToJSON(dyn)
         if err != nil </span>{
                 <span class="cov0" title="0">diags.AddError("json error", fmt.Sprintf("could not convert dynamic to json: %v", err))
                 return nil, diags
 </span>        }
 
-        <span class="cov0" title="0">err = json.Unmarshal(body, &amp;converted)
+        <span class="cov8" title="1">err = json.Unmarshal(body, &amp;converted)
         if err != nil </span>{
-                <span class="cov0" title="0">diags.AddError("json error", fmt.Sprintf("could not unmarshall json: %v", err))
+                <span class="cov8" title="1">diags.AddError("json error", fmt.Sprintf("could not unmarshall json: %v", err))
+                return nil, diags
 </span>        }
 
-        <span class="cov0" title="0">return converted, diags</span>
+        <span class="cov8" title="1">return converted, diags</span>
 }
 
 // ConvertMapToDynamicObject will transform a map of terraform values into a terraform dynamic object

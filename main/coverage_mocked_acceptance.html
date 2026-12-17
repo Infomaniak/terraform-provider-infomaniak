@@ -149,7 +149,7 @@
 				
 				<option value="file46">terraform-provider-infomaniak/internal/services/kaas/register.go (100.0%)</option>
 				
-				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (71.4%)</option>
+				<option value="file47">terraform-provider-infomaniak/internal/utils/utils.go (69.9%)</option>
 				
 				</select>
 			</div>
@@ -742,7 +742,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // Delete DBaaS cache if old
-                <span class="cov9" title="311">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="312">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -752,15 +752,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="311">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="312">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov4" title="8">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov4" title="7">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="311">return</span>
+                <span class="cov9" title="312">return</span>
         }
 
         // Create DBaaS tmp file for caching
-        <span class="cov4" title="8">_, err = os.Create(mockedApiStatePath)
+        <span class="cov4" title="7">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -1940,7 +1940,7 @@ func init() {
         <span class="cov10" title="319">stat, err := os.Stat(mockedApiStatePath)
         if err == nil </span>{
                 // DeleteKaas cache if old
-                <span class="cov9" title="315">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
+                <span class="cov9" title="305">if time.Since(stat.ModTime()) &gt; 24*time.Hour </span>{
                         <span class="cov0" title="0">_ = os.Remove(mockedApiStatePath)
                         return
 </span>                }
@@ -1950,15 +1950,15 @@ func init() {
         <span class="cov10" title="319">bdy, err := os.ReadFile(mockedApiStatePath)
         if err == nil </span>{
                 // Cache found
-                <span class="cov9" title="315">err := json.Unmarshal(bdy, &amp;mockedApiState)
+                <span class="cov9" title="305">err := json.Unmarshal(bdy, &amp;mockedApiState)
                 if err != nil </span>{
-                        <span class="cov3" title="4">_ = os.Remove(mockedApiStatePath)
+                        <span class="cov5" title="14">_ = os.Remove(mockedApiStatePath)
 </span>                }
-                <span class="cov9" title="315">return</span>
+                <span class="cov9" title="305">return</span>
         }
 
         // Create Kaas tmp file for caching
-        <span class="cov3" title="4">_, err = os.Create(mockedApiStatePath)
+        <span class="cov5" title="14">_, err = os.Create(mockedApiStatePath)
         if err != nil </span>{
                 <span class="cov0" title="0">panic(err)</span>
         }
@@ -7635,6 +7635,10 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
         <span class="cov1" title="1">local, d := ConvertDynamicObjectToTerraformMap(userDefined)
         diags.Append(d...)
 </span>
+        <span class="cov1" title="1">if diags.HasError() </span>{
+                <span class="cov0" title="0">return types.DynamicNull(), types.DynamicNull(), diags
+</span>        }
+
         <span class="cov1" title="1">for incomingEffectiveKey, incomingEffectiveValue := range incomingFromApi </span>{
                 <span class="cov1" title="1">_, localManagerUseKey := local[incomingEffectiveKey]
                 if localManagerUseKey </span>{
@@ -7711,6 +7715,7 @@ func ConvertDynamicObjectToMapAny(dyn types.Dynamic) (map[string]any, diag.Diagn
         <span class="cov0" title="0">err = json.Unmarshal(body, &amp;converted)
         if err != nil </span>{
                 <span class="cov0" title="0">diags.AddError("json error", fmt.Sprintf("could not unmarshall json: %v", err))
+                return nil, diags
 </span>        }
 
         <span class="cov0" title="0">return converted, diags</span>
