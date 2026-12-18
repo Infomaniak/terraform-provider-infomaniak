@@ -2,6 +2,7 @@ package dbaas
 
 import (
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider"
 	"terraform-provider-infomaniak/internal/test"
 	"testing"
@@ -12,7 +13,7 @@ import (
 func TestDbaasDatasource_Schema(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"data_source.dbaas.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "data_source_dbaas_good.tf"),
@@ -25,7 +26,7 @@ func TestDbaasDatasource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.dbaas.cant_specify_region": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_dbaas_cant_specify_region.tf"),
@@ -34,7 +35,7 @@ func TestDbaasDatasource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.dbaas.cant_specify_ca": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_dbaas_cant_specify_ca.tf"),

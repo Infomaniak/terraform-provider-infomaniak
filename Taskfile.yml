@@ -45,16 +45,14 @@ tasks:
     deps:
       - prepare-go
       - prepare-env
-      - install
     cmds:
-      - TF_TESTS_MOCKED=true go test ./... {{.CLI_ARGS}}
+      - go test ./... {{.CLI_ARGS}}
 
   test-coverage:
     desc: Run mocked tests with coverage reports
     deps:
       - prepare-go
       - prepare-env
-      - install
     cmds:
       - ./.scripts/run-tests.sh "{{.REPORT_DIR}}"
 
@@ -151,7 +149,7 @@ tasks:
 
   testacc:
     cmds:
-      - INFOMANIAK_HOST=https://api.infomaniak.com INFOMANIAK_TOKEN=fs TF_ACC=1 go test -v -cover -timeout 120m ./...
+      - TF_ACC=1 go test -v -cover -timeout 120m ./...
 
   govulncheck:
     desc: Run govulncheck vulnerability scan
