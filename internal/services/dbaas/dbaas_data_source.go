@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"terraform-provider-infomaniak/internal/apis"
-	"terraform-provider-infomaniak/internal/apis/dbaas"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -67,22 +66,6 @@ type DBaasDataModel struct {
 	EffectiveConfiguration types.Dynamic `tfsdk:"effective_configuration"`
 }
 
-func (data *DBaasDataModel) fill(obj *dbaas.DBaaS) {
-	data.Region = types.StringValue(obj.Region)
-	data.Name = types.StringValue(obj.Name)
-	data.PackName = types.StringValue(obj.Pack.Name)
-	data.Region = types.StringValue(obj.Region)
-	data.Type = types.StringValue(obj.Type)
-	data.Version = types.StringValue(obj.Version)
-	if obj.Connection != nil {
-		data.Host = types.StringValue(obj.Connection.Host)
-		data.Port = types.StringValue(obj.Connection.Port)
-		data.User = types.StringValue(obj.Connection.User)
-		data.Ca = types.StringValue(obj.Connection.Ca)
-	}
-	data.KubernetesIdentifier = types.StringValue(obj.KubernetesIdentifier)
-}
-
 // Schema defines the schema for the data source.
 func (d *dbaasDataSource) Schema(ctx context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = getDbaasDataSourceSchema()
@@ -119,7 +102,7 @@ func (d *dbaasDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	}
 
 	data.EffectiveConfiguration = newEffectiveConfig
-	data.fill(obj)
+	data = dbaasDataFromApi(obj, data)
 
 	filteredIps, err := d.client.DBaas.GetIpFilters(
 		data.PublicCloudId.ValueInt64(),
