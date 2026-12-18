@@ -6,6 +6,7 @@ import (
 	"terraform-provider-infomaniak/internal/apis"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -81,9 +82,8 @@ func (d *kaasDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		return
 	}
 
+	data = kaasFromApi(obj, data)
 	data.Kubeconfig = types.StringValue(kubeconfig)
-	data.Region = types.StringValue(obj.Region)
-	data.KubernetesVersion = types.StringValue(obj.KubernetesVersion)
 
 	apiserverParams, err := d.client.Kaas.GetApiserverParams(
 		data.PublicCloudId.ValueInt64(),
@@ -98,10 +98,6 @@ func (d *kaasDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		return
 	}
 
-	if apiserverParams != nil {
-		data.fillApiserverState(ctx, apiserverParams)
-	}
-
 	ipFilters, err := d.client.Kaas.GetIPFilters(data.PublicCloudId.ValueInt64(), data.PublicCloudProjectId.ValueInt64(), data.Id.ValueInt64())
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -112,7 +108,9 @@ func (d *kaasDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	}
 
 	if data.Apiserver != nil {
-		resp.Diagnostics.Append(data.fillIpFilters(ctx, ipFilters)...)
+		var diags diag.Diagnostics
+		data.Apiserver, diags = apiserverFromApi(ctx, apiserverParams, ipFilters, data.Apiserver)
+		resp.Diagnostics.Append(diags...)
 	}
 
 	// Set state
