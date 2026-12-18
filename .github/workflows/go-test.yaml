@@ -46,6 +46,7 @@ jobs:
         if: always()
         with:
           name: test-reports
+          overwrite: true
           path: |
             reports/
             !reports/*.tmp
