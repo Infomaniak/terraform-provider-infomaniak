@@ -113,17 +113,7 @@ func (r *dbaasResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 
-	input := &dbaas.DBaaS{
-		Project: dbaas.DBaaSProject{
-			PublicCloudId: data.PublicCloudId.ValueInt64(),
-			ProjectId:     data.PublicCloudProjectId.ValueInt64(),
-		},
-		Region:  data.Region.ValueString(),
-		Version: data.Version.ValueString(),
-		Type:    data.Type.ValueString(),
-		Name:    data.Name.ValueString(),
-		PackId:  chosenPack.Id,
-	}
+	input := dbaasToApi(data, chosenPack.Id)
 
 	// CreateDBaas API call logic
 	createInfos, err := r.client.DBaas.CreateDBaaS(input)
@@ -217,7 +207,7 @@ func (r *dbaasResource) Create(ctx context.Context, req resource.CreateRequest, 
 	}
 
 	data.EffectiveConfiguration = newEffectiveConfig
-	data.fill(dbaasObject)
+	data = dbaasFromApi(dbaasObject, data)
 	data.Password = types.StringValue(createInfos.RootPassword)
 
 	// Save data into Terraform state
@@ -302,7 +292,7 @@ func (r *dbaasResource) Read(ctx context.Context, req resource.ReadRequest, resp
 
 	state.EffectiveConfiguration = newEffectiveConfig
 
-	state.fill(dbaasObject)
+	state = dbaasFromApi(dbaasObject, state)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
@@ -326,18 +316,7 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	// Update API call logic
-	input := &dbaas.DBaaS{
-		Project: dbaas.DBaaSProject{
-			PublicCloudId: data.PublicCloudId.ValueInt64(),
-			ProjectId:     data.PublicCloudProjectId.ValueInt64(),
-		},
-		Id:      state.Id.ValueInt64(),
-		Name:    data.Name.ValueString(),
-		PackId:  chosenPackState.Id,
-		Region:  state.Region.ValueString(),
-		Version: state.Version.ValueString(),
-		Type:    state.Type.ValueString(),
-	}
+	input := r.prepareUpdateInput(state, data, chosenPackState.Id)
 
 	_, err = r.client.DBaas.UpdateDBaaS(input)
 	if err != nil {
@@ -431,10 +410,20 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	state.EffectiveConfiguration = newEffectiveConfig
-	state.fill(dbaasObject)
+	state = dbaasFromApi(dbaasObject, state)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+func (r *dbaasResource) prepareUpdateInput(state, data DBaasModel, packID int64) *dbaas.DBaaS {
+	input := dbaasToApi(data, packID)
+	input.Id = state.Id.ValueInt64()
+	input.Region = state.Region.ValueString()
+	input.Version = state.Version.ValueString()
+	input.Type = state.Type.ValueString()
+
+	return input
 }
 
 func (r *dbaasResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -508,27 +497,6 @@ func (r *dbaasResource) getPackId(data DBaasModel, diagnostic *diag.Diagnostics)
 	return pack, nil
 }
 
-func (model *DBaasModel) fill(dbaas *dbaas.DBaaS) {
-	model.Id = types.Int64Value(dbaas.Id)
-	model.KubernetesIdentifier = types.StringValue(dbaas.KubernetesIdentifier)
-	model.Region = types.StringValue(dbaas.Region)
-	model.Type = types.StringValue(dbaas.Type)
-	model.Version = types.StringValue(dbaas.Version)
-	model.Name = types.StringValue(dbaas.Name)
-	model.PackName = types.StringValue(dbaas.Pack.Name)
-
-	if dbaas.Connection != nil {
-		model.Host = types.StringValue(dbaas.Connection.Host)
-		model.Port = types.StringValue(dbaas.Connection.Port)
-		model.User = types.StringValue(dbaas.Connection.User)
-		model.Ca = types.StringValue(dbaas.Connection.Ca)
-
-		if model.Password == types.StringNull() || model.Password == types.StringUnknown() {
-			model.Password = types.StringValue(dbaas.Connection.Password)
-		}
-	}
-}
-
 func refreshEffectiveConfiguration(apiClient dbaas.Api, publicCloudId, publicCloudProjectId, id int64) (types.Dynamic, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	effectiveSettings, err := apiClient.GetConfiguration(
@@ -565,11 +533,17 @@ func hasObjectChanged(stateConfig, newConfig types.Dynamic) (bool, diag.Diagnost
 
 	newConfigMap, d := utils.ConvertDynamicObjectToMapAny(newConfig)
 	diags.Append(d...)
+	if diags.HasError() {
+		return false, diags
+	}
 
 	newConfigConverted := utils.ConvertIntsToStrings(newConfigMap)
 
 	stateConfigMap, d := utils.ConvertDynamicObjectToMapAny(stateConfig)
 	diags.Append(d...)
+	if diags.HasError() {
+		return false, diags
+	}
 
 	stateConfigConverted := utils.ConvertIntsToStrings(stateConfigMap)
 
