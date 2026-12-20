@@ -1,0 +1,42 @@
+---
+page_title: "infomaniak_record"
+subcategory: "Domain"
+description: |-
+  The infomaniak_record resource allows the user to manage a DNS record
+---
+
+# infomaniak_record
+
+The `infomaniak_record` resource allows the user to manage a DNS record.
+You can set the target of the record with either the `data` field or the `target` field. The `data` field provides helpers for every supported DNS record type.
+
+## Example
+
+### Using raw record value
+
+```hcl
+resource "infomaniak_record" "recordC" {
+  zone_fqdn = infomaniak_zone.zoneA.fqdn
+  type      = "SSHFP"
+  source    = var.records.sshfp2.source
+  target    = var.records.sshfp2.raw_record
+}
+```
+
+### Using the `data` field
+
+```hcl
+resource "infomaniak_record" "recordB" {
+  zone_fqdn = infomaniak_zone.zoneA.fqdn
+  type      = "SSHFP"
+  source    = var.records.sshfp.source
+
+  data = {
+    fingerprint           = var.records.sshfp.fingerprint
+    fingerprint_type      = var.records.sshfp.fingerprint_type
+    fingerprint_algorithm = var.records.sshfp.fingerprint_algorithm
+  }
+}
+```
+
+{{ .SchemaMarkdown | trimspace }}

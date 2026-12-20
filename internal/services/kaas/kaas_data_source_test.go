@@ -2,6 +2,7 @@ package kaas
 
 import (
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider"
 	"terraform-provider-infomaniak/internal/test"
 	"testing"
@@ -12,7 +13,7 @@ import (
 func TestKaasDatasource_Schema(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"data_source.kaas.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "data_source_kaas_good.tf"),
@@ -24,7 +25,7 @@ func TestKaasDatasource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.kaas.missing_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_kaas_missing_id.tf"),
@@ -33,7 +34,7 @@ func TestKaasDatasource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.kaas.missing_public_cloud_project_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_kaas_missing_public_cloud_project_id.tf"),
@@ -42,7 +43,7 @@ func TestKaasDatasource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.kaas.cant_specify_kubeconfig": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_kaas_cant_specify_kubeconfig.tf"),
@@ -51,7 +52,7 @@ func TestKaasDatasource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.kaas.cant_specify_region": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_kaas_cant_specify_region.tf"),

@@ -109,7 +109,7 @@ func init() {
 	if err == nil {
 		// DeleteKaas cache if old
 		if time.Since(stat.ModTime()) > 24*time.Hour {
-			os.Remove(mockedApiStatePath)
+			_ = os.Remove(mockedApiStatePath)
 			return
 		}
 	}
@@ -120,7 +120,7 @@ func init() {
 		// Cache found
 		err := json.Unmarshal(bdy, &mockedApiState)
 		if err != nil {
-			os.Remove(mockedApiStatePath)
+			_ = os.Remove(mockedApiStatePath)
 		}
 		return
 	}

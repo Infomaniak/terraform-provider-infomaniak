@@ -9,7 +9,6 @@ import (
 	"strings"
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/kaas"
-	"terraform-provider-infomaniak/internal/provider"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -44,21 +43,6 @@ type KaasModel struct {
 	Kubeconfig        types.String    `tfsdk:"kubeconfig"`
 	KubernetesVersion types.String    `tfsdk:"kubernetes_version"`
 	Apiserver         *ApiserverModel `tfsdk:"apiserver"`
-}
-
-func (m *KaasModel) SetDefaultValues(ctx context.Context) {
-	if m.Apiserver == nil {
-		defaultParams, _ := types.MapValueFrom(ctx, types.StringType, map[string]string{})
-		m.Apiserver = &ApiserverModel{
-			Params: defaultParams,
-		}
-	}
-	if m.Apiserver.Audit == nil {
-		m.Apiserver.Audit = &Audit{}
-	}
-	if m.Apiserver.Oidc == nil {
-		m.Apiserver.Oidc = &OidcModel{}
-	}
 }
 
 type ApiserverModel struct {
@@ -97,11 +81,11 @@ func (r *kaasResource) Configure(ctx context.Context, req resource.ConfigureRequ
 		return
 	}
 
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			err.Error(),
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 		return
 	}
@@ -127,19 +111,10 @@ func (r *kaasResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	input := &kaas.Kaas{
-		Project: kaas.KaasProject{
-			PublicCloudId: data.PublicCloudId.ValueInt64(),
-			ProjectId:     data.PublicCloudProjectId.ValueInt64(),
-		},
-		Region:            data.Region.ValueString(),
-		KubernetesVersion: data.KubernetesVersion.ValueString(),
-		Name:              data.Name.ValueString(),
-		PackId:            chosenPack.Id,
-	}
+	input := kaasToApi(data, chosenPack.Id)
 
 	// CreateKaas API call logic
-	kaasId, err := r.client.Kaas.CreateKaas(input)
+	kaasId, err := r.client.Kaas.CreateKaas(&input)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error when creating KaaS",
@@ -151,7 +126,7 @@ func (r *kaasResource) Create(ctx context.Context, req resource.CreateRequest, r
 	data.Id = types.Int64Value(kaasId)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 
-	kaasObject, err := r.waitUntilActive(ctx, input, kaasId)
+	kaasObject, err := r.waitUntilActive(ctx, &input, kaasId)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error when waiting for KaaS to be Active",
@@ -164,22 +139,24 @@ func (r *kaasResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	err = r.fetchAndSetKubeconfig(&data, kaasObject)
+	kubeconfig, err := r.client.Kaas.GetKubeconfig(kaasObject.Project.PublicCloudId, kaasObject.Project.ProjectId, kaasObject.Id)
 	if err != nil {
 		resp.Diagnostics.AddWarning("could not fetch and set kubeconfig", err.Error())
+	} else {
+		data.Kubeconfig = types.StringValue(kubeconfig)
 	}
 
-	data.fill(kaasObject)
+	data = kaasFromApi(kaasObject, data)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 
 	if data.Apiserver != nil {
-		apiserverParamsInput := r.buildApiserverParamsInput(data)
+		apiserverParamsInput := apiserverToApi(data.Apiserver)
 		created, err := r.client.Kaas.PatchApiserverParams(apiserverParamsInput, input.Project.PublicCloudId, input.Project.ProjectId, kaasId)
 		if !created || err != nil {
 			resp.Diagnostics.AddError(
 				"Error when creating Oidc",
-				err.Error(),
+				apiErrMessage(err, "PatchApiserverParams returned false but no error was provided"),
 			)
 			return
 		}
@@ -190,79 +167,13 @@ func (r *kaasResource) Create(ctx context.Context, req resource.CreateRequest, r
 			return
 		}
 
-		data.fillApiserverState(ctx, apiserverParamsInput)
+		var diags diag.Diagnostics
+		data.Apiserver, diags = apiserverFromApi(ctx, apiserverParamsInput, nil, data.Apiserver)
+		resp.Diagnostics.Append(diags...)
 	}
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-}
-
-func (state *KaasModel) fillApiserverState(ctx context.Context, apiserverParams *kaas.Apiserver) {
-	if state.shouldUpdateApiserver() {
-		state.SetDefaultValues(ctx)
-		state.updateAuditConfig(apiserverParams)
-		state.updateOIDCConfig(apiserverParams)
-		if state.canSetApiserverToNil() {
-			state.Apiserver = nil
-		}
-	}
-}
-
-func (state *KaasModel) fillIpFilters(ctx context.Context, cidrs []netip.Prefix) diag.Diagnostics {
-	var diagnostics diag.Diagnostics
-	if len(cidrs) == 0 {
-		return diagnostics
-	}
-
-	convertedCirds := make([]string, len(cidrs))
-	for i, cidr := range cidrs {
-		convertedCirds[i] = cidr.String()
-	}
-
-	listValue, diags := types.ListValueFrom(ctx, types.StringType, convertedCirds)
-	state.Apiserver.IpFilters = listValue
-	diagnostics = diags
-
-	return diagnostics
-}
-
-func (state *KaasModel) shouldUpdateApiserver() bool {
-	apiserver := state.Apiserver
-	return apiserver != nil && (apiserver.Audit != nil || apiserver.Oidc != nil || !apiserver.Params.IsNull())
-}
-
-func (state *KaasModel) updateAuditConfig(apiserverParams *kaas.Apiserver) {
-	if apiserverParams.AuditLogPolicy == nil && apiserverParams.AuditLogWebhook == nil {
-		state.Apiserver.Audit = nil
-	} else {
-		state.Apiserver.Audit.Policy = types.StringPointerValue(apiserverParams.AuditLogPolicy)
-		state.Apiserver.Audit.WebhookConfig = types.StringPointerValue(apiserverParams.AuditLogWebhook)
-	}
-}
-
-func (state *KaasModel) updateOIDCConfig(apiserverParams *kaas.Apiserver) {
-	if apiserverParams.Params != nil {
-		params := apiserverParams.Params
-		state.Apiserver.Oidc = &OidcModel{
-			ClientId:       types.StringPointerValue(params.ClientId),
-			IssuerUrl:      types.StringPointerValue(params.IssuerUrl),
-			UsernameClaim:  types.StringPointerValue(params.UsernameClaim),
-			UsernamePrefix: types.StringPointerValue(params.UsernamePrefix),
-			SigningAlgs:    types.StringPointerValue(params.SigningAlgs),
-			GroupsClaim:    types.StringPointerValue(params.GroupsClaim),
-			GroupsPrefix:   types.StringPointerValue(params.GroupsPrefix),
-			RequiredClaim:  types.StringPointerValue(params.RequiredClaim),
-			Ca:             types.StringPointerValue(apiserverParams.OidcCa),
-		}
-	} else {
-		state.Apiserver.Oidc = nil
-		state.Apiserver.Params = types.MapNull(types.StringType)
-	}
-}
-
-func (state *KaasModel) canSetApiserverToNil() bool {
-	apiserver := state.Apiserver
-	return apiserver.Audit == nil && apiserver.Oidc == nil && apiserver.Params.IsNull()
 }
 
 func (r *kaasResource) waitUntilActive(ctx context.Context, kaas *kaas.Kaas, id int64) (*kaas.Kaas, error) {
@@ -282,19 +193,6 @@ func (r *kaasResource) waitUntilActive(ctx context.Context, kaas *kaas.Kaas, id 
 			}
 		}
 	}
-}
-
-func (r *kaasResource) getApiserverParamsValues(data KaasModel) map[string]string {
-	params := make(map[string]string)
-	if !data.Apiserver.Params.IsNull() && !data.Apiserver.Params.IsUnknown() {
-		for key, val := range data.Apiserver.Params.Elements() {
-			if strVal, ok := val.(types.String); ok && !strVal.IsNull() && !strVal.IsUnknown() {
-				params[key] = strVal.ValueString()
-			}
-		}
-	}
-
-	return params
 }
 
 func (r *kaasResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -321,11 +219,13 @@ func (r *kaasResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
-	state.fill(kaasObject)
+	state = kaasFromApi(kaasObject, state)
 
-	err = r.fetchAndSetKubeconfig(&state, kaasObject)
+	kubeconfig, err := r.client.Kaas.GetKubeconfig(kaasObject.Project.PublicCloudId, kaasObject.Project.ProjectId, kaasObject.Id)
 	if err != nil {
 		resp.Diagnostics.AddWarning("could not fetch and set kubeconfig", err.Error())
+	} else {
+		state.Kubeconfig = types.StringValue(kubeconfig)
 	}
 
 	apiserverParams, err := r.client.Kaas.GetApiserverParams(state.PublicCloudId.ValueInt64(), state.PublicCloudProjectId.ValueInt64(), kaasObject.Id)
@@ -334,10 +234,6 @@ func (r *kaasResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 			"Could not get Oidc",
 			err.Error(),
 		)
-	}
-
-	if apiserverParams != nil {
-		state.fillApiserverState(ctx, apiserverParams)
 	}
 
 	if state.Apiserver != nil {
@@ -349,7 +245,10 @@ func (r *kaasResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 			)
 			return
 		}
-		resp.Diagnostics.Append(state.fillIpFilters(ctx, ipFilters)...)
+
+		var diags diag.Diagnostics
+		state.Apiserver, diags = apiserverFromApi(ctx, apiserverParams, ipFilters, state.Apiserver)
+		resp.Diagnostics.Append(diags...)
 	}
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
@@ -380,16 +279,18 @@ func (r *kaasResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 	kaasObject, err := r.waitUntilActive(ctx, input, input.Id)
 	if err != nil || kaasObject == nil {
-		resp.Diagnostics.AddError("Error waiting for KaaS activation", err.Error())
+		resp.Diagnostics.AddError("Error waiting for KaaS activation", apiErrMessage(err, "waitUntilActive returned nil object but no error was provided"))
 		return
 	}
 
-	err = r.fetchAndSetKubeconfig(&data, kaasObject)
+	kubeconfig, err := r.client.Kaas.GetKubeconfig(kaasObject.Project.PublicCloudId, kaasObject.Project.ProjectId, kaasObject.Id)
 	if err != nil {
 		resp.Diagnostics.AddWarning("could not fetch and set kubeconfig", err.Error())
+	} else {
+		data.Kubeconfig = types.StringValue(kubeconfig)
 	}
 
-	data.fill(kaasObject)
+	data = kaasFromApi(kaasObject, data)
 
 	if data.Apiserver != nil {
 		r.handleApiserverConfig(ctx, &data, input, resp)
@@ -405,46 +306,28 @@ func (r *kaasResource) Update(ctx context.Context, req resource.UpdateRequest, r
 }
 
 func (r *kaasResource) prepareUpdateInput(state, data KaasModel, packID int64) *kaas.Kaas {
-	input := &kaas.Kaas{
-		Project: kaas.KaasProject{
-			PublicCloudId: data.PublicCloudId.ValueInt64(),
-			ProjectId:     data.PublicCloudProjectId.ValueInt64(),
-		},
-		Id:                state.Id.ValueInt64(),
-		Name:              data.Name.ValueString(),
-		PackId:            packID,
-		Region:            state.Region.ValueString(),
-		KubernetesVersion: data.KubernetesVersion.ValueString(),
-	}
+	input := kaasToApi(data, packID)
+	input.Id = state.Id.ValueInt64()
+	input.Region = state.Region.ValueString()
 
 	if state.KubernetesVersion.ValueString() == data.KubernetesVersion.ValueString() {
 		input.KubernetesVersion = ""
 	}
 
-	return input
-}
-
-func (r *kaasResource) fetchAndSetKubeconfig(data *KaasModel, input *kaas.Kaas) error {
-	kubeconfig, err := r.client.Kaas.GetKubeconfig(
-		input.Project.PublicCloudId,
-		input.Project.ProjectId,
-		input.Id,
-	)
-	if err != nil {
-		return fmt.Errorf("could not get kubeconfig: %w", err)
-	}
-	data.Kubeconfig = types.StringValue(kubeconfig)
-	return nil
+	return &input
 }
 
 func (r *kaasResource) handleApiserverConfig(ctx context.Context, data *KaasModel, input *kaas.Kaas, resp *resource.UpdateResponse) {
-	apiserverParamsInput := r.buildApiserverParamsInput(*data)
+	apiserverParamsInput := apiserverToApi(data.Apiserver)
 	patched, err := r.client.Kaas.PatchApiserverParams(apiserverParamsInput, input.Project.PublicCloudId, input.Project.ProjectId, input.Id)
 	if !patched || err != nil {
-		resp.Diagnostics.AddError("Error when patching Apiserver params", err.Error())
+		resp.Diagnostics.AddError("Error when patching Apiserver params", apiErrMessage(err, "PatchApiserverParams returned false but no error was provided"))
 		return
 	}
-	data.fillApiserverState(ctx, apiserverParamsInput)
+
+	var diags diag.Diagnostics
+	data.Apiserver, diags = apiserverFromApi(ctx, apiserverParamsInput, nil, data.Apiserver)
+	resp.Diagnostics.Append(diags...)
 }
 
 func (r *kaasResource) applyIPFilters(ctx context.Context, terraformIpFilters types.List, publicCloudId, projectId, kaasId int64) diag.Diagnostics {
@@ -468,40 +351,17 @@ func (r *kaasResource) applyIPFilters(ctx context.Context, terraformIpFilters ty
 
 	ok, err := r.client.Kaas.PutIPFilters(convertedIpFilters, publicCloudId, projectId, kaasId)
 	if !ok || err != nil {
-		var errMsg string
-		if err != nil {
-			errMsg = err.Error()
-		} else {
-			errMsg = "PutIPFilters returned false but no error was provided"
-		}
-		diags.AddError("Error when applying ip filters", errMsg)
+		diags.AddError("Error when applying ip filters", apiErrMessage(err, "PutIPFilters returned false but no error was provided"))
 	}
 
 	return diags
 }
 
-func (r *kaasResource) buildApiserverParamsInput(data KaasModel) *kaas.Apiserver {
-	apiserverParamsInput := &kaas.Apiserver{
-		NonSpecificApiServerParams: r.getApiserverParamsValues(data),
+func apiErrMessage(err error, fallback string) string {
+	if err != nil {
+		return err.Error()
 	}
-	if data.Apiserver.Audit != nil {
-		apiserverParamsInput.AuditLogPolicy = data.Apiserver.Audit.Policy.ValueStringPointer()
-		apiserverParamsInput.AuditLogWebhook = data.Apiserver.Audit.WebhookConfig.ValueStringPointer()
-	}
-	if data.Apiserver.Oidc != nil {
-		apiserverParamsInput.OidcCa = data.Apiserver.Oidc.Ca.ValueStringPointer()
-		apiserverParamsInput.Params = &kaas.ApiServerParams{
-			IssuerUrl:      data.Apiserver.Oidc.IssuerUrl.ValueStringPointer(),
-			ClientId:       data.Apiserver.Oidc.ClientId.ValueStringPointer(),
-			UsernameClaim:  data.Apiserver.Oidc.UsernameClaim.ValueStringPointer(),
-			UsernamePrefix: data.Apiserver.Oidc.UsernamePrefix.ValueStringPointer(),
-			SigningAlgs:    data.Apiserver.Oidc.SigningAlgs.ValueStringPointer(),
-			GroupsClaim:    data.Apiserver.Oidc.GroupsClaim.ValueStringPointer(),
-			GroupsPrefix:   data.Apiserver.Oidc.GroupsPrefix.ValueStringPointer(),
-			RequiredClaim:  data.Apiserver.Oidc.RequiredClaim.ValueStringPointer(),
-		}
-	}
-	return apiserverParamsInput
+	return fallback
 }
 
 func (r *kaasResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -594,12 +454,4 @@ func (r *kaasResource) getPackId(data KaasModel, diagnostic *diag.Diagnostics) (
 	}
 
 	return chosenPack, nil
-}
-
-func (model *KaasModel) fill(kaas *kaas.Kaas) {
-	model.Id = types.Int64Value(kaas.Id)
-	model.Region = types.StringValue(kaas.Region)
-	model.KubernetesVersion = types.StringValue(kaas.KubernetesVersion)
-	model.Name = types.StringValue(kaas.Name)
-	model.PackName = types.StringValue(kaas.Pack.Name)
 }

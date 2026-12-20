@@ -11,7 +11,8 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 ```
 .
 ├── AGENTS.md                       # you are here
-├── README.md                       # build, dev_overrides setup for local terraform runs
+├── README.md                       # provider usage: install, config, quickstart
+├── CONTRIBUTING.md                 # build, dev_overrides setup, test/lint/docs workflow
 ├── Taskfile.yml                    # build/test/lint commands (entry point)
 ├── main.go                         # serves the provider, calls each service's Register()
 ├── .goreleaser.yml                 # release config (ships terraform-registry-manifest.json)
@@ -23,8 +24,7 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 │   ├── dynamic/                    # types.Dynamic helpers: JSON bridge, object validator (used by DBaaS)
 │   ├── provider/
 │   │   ├── provider.go             # IkProvider: schema (host, token), Configure, test factories
-│   │   ├── registry/registry.go    # global registries: slices of resource and data source constructors
-│   │   └── utils.go                # GetApiClient: real client or mock client
+│   │   └── registry/registry.go    # global registries: slices of resource and data source constructors
 │   ├── services/
 │   │   ├── dbaas/                  # resources, data sources, v0 to v1 state upgrade
 │   │   ├── domain/                 # zone and record resources; no tests, no mock
@@ -39,12 +39,12 @@ This file is the entry point for AI agents (and humans) working in this repo. Re
 
 ## Testing expectations
 
-- Unit tests for every package. The API client suites use ginkgo and gomega (`suite_test.go`) with `httpmock` intercepting the resty transport and canned responses inline.
+- Unit tests for every package. The API client tests use testify (`assert`/`require`) with `httpmock` intercepting the resty transport and canned responses inline.
 - Acceptance mocked tests for every resource and data source: `resource.TestCase` with `IsUnitTest: true` from `terraform-plugin-testing`, fixtures in `internal/services/<service>/tests/{schema,plan}/` loaded with `test.MustGetTestFile`. New resources follow the existing suite shape: schema validation plus plan behavior (empty plans, replace triggers).
 - A mock API for Domain, so Domain resources can run in mocked tests too. `NewMockClient` leaves its `Domain` field nil.
 - Tests for the DBaaS state upgrade (`dbaas_migration`) and for the `internal/dynamic` helpers.
 
-Implementation MRs are expected to bring tests with them. Run the tests with the default `go tool task` pipeline; a bare `go test` without `TF_TESTS_MOCKED=true` builds a real API client and fails with `Not authorized`.
+Implementation MRs are expected to bring tests with them. Run the tests with `go tool task test` (no coverage instrumentation); `go tool task test-coverage` adds the coverage reports that `go tool task ci` publishes. Acceptance tests build the provider with an explicit fake client (`ProtoV6ProviderFactoriesWithClient`, reattached via `TF_ACC_PROVIDER_NAMESPACE` in the service `TestMain`); cases flagged `IsUnitTest` run in the default suite, the rest need `TF_ACC=1`.
 
 ## Conventions
 
@@ -57,22 +57,27 @@ Implementation MRs are expected to bring tests with them. Run the tests with the
 ## Common tasks
 
 ```bash
-go tool task                  # full pipeline: deps, env setup, install, tests, coverage reports
+go tool task                  # list every task
+go tool task test             # mocked test suite (unit + mocked acceptance)
+go tool task test-coverage    # mocked test suite with coverage reports (used by ci)
+go tool task ci               # full pipeline: deps, env setup, install, tests, coverage reports
 go tool task install          # build the provider binary (-cover) to ~/go/bin; required before mocked acceptance tests
 go tool task prepare-env      # create tmp/terraform.log files and reports/ directories
 go tool task build            # go build ./...
-go tool task lint             # golangci-lint (must be in PATH)
+go tool task lint             # golangci-lint (downloaded and pinned in ./bin on first run)
+go tool task lint-fix         # golangci-lint with --fix
 go tool task fmt              # gofmt
 go tool task generate-tools   # regenerate docs/ and examples/ with tfplugindocs
 go tool task testacc          # acceptance tests against the real API (TF_ACC=1)
-go tool task --list           # list every task
+go tool task govulncheck      # vulnerability scan of the root module
 ```
 
 ## CI
 
 The repo runs on GitHub Actions:
 
-- `go-test.yaml` (Go Tests): installs task, writes the `dev_overrides` `~/.terraformrc`, and runs the default `task` pipeline. It also uploads the `reports/` artifacts, publishes coverage to GitHub Pages (per branch or PR), and posts unit and global coverage comments on PRs.
+- `go-test.yaml` (Go Tests): installs task, writes the `dev_overrides` `~/.terraformrc`, and runs the `task ci` pipeline. It uploads the `reports/` artifacts; the `pages-deploy.yml` workflow then publishes the coverage to GitHub Pages (`main/` for pushes, `pr-<n>/` for PR runs, both from the default-branch context so external PRs work) and posts the unit and global coverage comments on PRs.
+- `weekly.yml` (Weekly Tests and Vulnerability Scan): every Monday 03:00 UTC, also runnable by hand via `workflow_dispatch` once on `main`. Runs the mocked `task ci` pipeline and a govulncheck scan of the root module; the scan results land in the Security tab as code scanning alerts.
+- `lint.yml` (Lint): runs golangci-lint (config in `.golangci.yml`) with golangci-lint-action on main pushes and PRs.
 - `release.yml` (Release): on `v*` tags, goreleaser builds and publishes the release, `terraform-registry-manifest.json` included.
 - `semantic-commit.yml`: checks commit messages and PR titles against the conventional commit pattern.
-- `auto-author-assign.yml`, `dependent-issues.yml`, `rebase-default-branch.yml`: housekeeping.

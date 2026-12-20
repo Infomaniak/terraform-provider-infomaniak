@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"terraform-provider-infomaniak/internal/apis"
-	"terraform-provider-infomaniak/internal/provider"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -76,11 +75,11 @@ func (r *recordResource) Configure(ctx context.Context, req resource.ConfigureRe
 		return
 	}
 
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Record Resource Configure Type",
-			err.Error(),
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 		return
 	}
@@ -175,7 +174,9 @@ func (r *recordResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if state.Target.IsNull() && state.Data == nil {
 		state.Target = types.StringValue(record.Target)
 		state.Data = &RecordDataModel{}
-		state.ParseRawTarget(record.Target)
+		if err := state.ParseRawTarget(record.Target); err != nil {
+			resp.Diagnostics.AddWarning("Failed to parse record target", err.Error())
+		}
 	}
 
 	// Save updated data into Terraform state

@@ -11,6 +11,10 @@ type NormalizedApiResponse[K any] struct {
 	Error  *ApiError `json:"error"`
 }
 
+func (response NormalizedApiResponse[K]) IsFailure() bool {
+	return response.Result == "error"
+}
+
 type ApiError struct {
 	Description string          `json:"description"`
 	Errors      []*ApiError     `json:"errors"`
@@ -28,7 +32,7 @@ func (apiError *ApiError) Error() string {
 	builder.WriteString(apiError.Description)
 
 	if len(apiError.Context.Values) > 0 {
-		builder.WriteString(fmt.Sprintf(" (possible values: %v)", apiError.Context.Values))
+		fmt.Fprintf(&builder, " (possible values: %v)", apiError.Context.Values)
 	}
 
 	if len(apiError.Errors) > 0 {
@@ -37,7 +41,8 @@ func (apiError *ApiError) Error() string {
 
 	for _, err := range apiError.Errors {
 		tabulated := "  " + strings.ReplaceAll(err.Error(), "\n", "\n  ")
-		builder.WriteString(tabulated + "\n")
+		builder.WriteString(tabulated)
+		builder.WriteByte('\n')
 	}
 
 	return strings.TrimSuffix(builder.String(), "\n")

@@ -2,20 +2,22 @@
 page_title: "infomaniak_kaas"
 subcategory: "KaaS"
 description: |-
-  The Kaas resource allows the user to manage a Kaas project
+  The infomaniak_kaas resource allows the user to manage a KaaS project
 ---
 
 # infomaniak_kaas
 
-The Kaas resource allows the user to manage a Kaas project.
+The `infomaniak_kaas` resource allows the user to manage a KaaS project.
 
 To get your `public_cloud_id`:
+
 ```sh
 account_id=$(curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/2/profile | jq '.data.preferences.account.current_account_id')
 curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/1/public_clouds?account_id=$account_id | jq '.data[] | {"name": .customer_name, "cloud_id": .id}'
 ```
 
 To get your `public_cloud_project_id`:
+
 ```sh
 public_cloud_id=1234  # use the ID retrieved from the step above
 curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/1/public_clouds/$public_cloud_id/projects | jq '.data[] | {"name": .name, "project_id": .public_cloud_project_id}'
@@ -23,69 +25,212 @@ curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/
 
 ## Example
 
-```hcl
-resource "infomaniak_kaas" "kluster" {
-  public_cloud_id = xxxxx
-  public_cloud_project_id = yyyyy
-  
-  name = "kaastor"
-  pack_name = "shared"
-  kubernetes_version = "1.31"
-  region = "zzzzz"
+```terraform
+terraform {
+  required_version = ">= 1.5"
+
+  required_providers {
+    infomaniak = {
+      source  = "Infomaniak/infomaniak"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "infomaniak" {
+  token = var.infomaniak.token
+}
+
+resource "infomaniak_kaas" "create_kluster" {
+  public_cloud_id         = var.infomaniak.cloud_id
+  public_cloud_project_id = var.infomaniak.project_id
+
+  name               = var.cluster_name
+  pack_name          = var.cluster_type
+  kubernetes_version = var.cluster_version
+  region             = var.cluster_region
+}
+
+resource "infomaniak_kaas_instance_pool" "create_instance_pool_1" {
+  public_cloud_id         = infomaniak_kaas.create_kluster.public_cloud_id
+  public_cloud_project_id = infomaniak_kaas.create_kluster.public_cloud_project_id
+  kaas_id                 = infomaniak_kaas.create_kluster.id
+
+  name              = "${infomaniak_kaas.create_kluster.name}-pool-1"
+  flavor_name       = var.pool_type
+  min_instances     = var.pool_min
+  max_instances     = var.pool_max
+  availability_zone = var.pool_az
+
+  labels = var.pool_labels
+}
+```
+
+## Configuring the Apiserver
+
+The `apiserver` block accepts optional audit logging, OIDC authentication and IP filtering settings.
+
+### Audit logs
+
+```terraform
+terraform {
+  required_version = ">= 1.5"
+
+  required_providers {
+    infomaniak = {
+      source  = "Infomaniak/infomaniak"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "infomaniak" {
+  token = var.infomaniak.token
+}
+
+resource "infomaniak_kaas" "create_kluster" {
+  public_cloud_id         = var.infomaniak.cloud_id
+  public_cloud_project_id = var.infomaniak.project_id
+
+  name               = var.cluster_name
+  pack_name          = var.cluster_type
+  kubernetes_version = var.cluster_version
+  region             = var.cluster_region
 
   apiserver = {
-    ip_filters = [
-      "2.2.2.2/32",
-      "192.168.0.0/24",
-      "2001:db8:85a3::8a2e:370:7334/64",
-      "2001:db8::/32"
-    ]
-
     audit = {
-      webhook_config = file("some/file/path/webhook.yaml")
-      policy = file("some/file/path/policy.yaml")
-    }
-
-    oidc = {
-      issuer_url      = "https://issuer.oidc.com"
-      client_id       = "oidc-id"
-      username_claim  = "email"
-      username_prefix = "oidc-refix"
-      signing_algs    = "RS256"
-      ca              = file("some/file/path/ca.crt")
+      webhook_config = file(var.audit_logs_webhook_filename)
+      policy         = file(var.audit_logs_policy_filename)
     }
   }
 }
 ```
 
+### OIDC authentication
+
+```terraform
+terraform {
+  required_version = ">= 1.5"
+
+  required_providers {
+    infomaniak = {
+      source  = "Infomaniak/infomaniak"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "infomaniak" {
+  token = var.infomaniak.token
+}
+
+resource "infomaniak_kaas" "create_kluster" {
+  public_cloud_id         = var.infomaniak.cloud_id
+  public_cloud_project_id = var.infomaniak.project_id
+
+  name               = var.cluster_name
+  pack_name          = var.cluster_type
+  kubernetes_version = var.cluster_version
+  region             = var.cluster_region
+
+  apiserver = {
+    oidc = {
+      issuer_url      = var.issuer_url
+      client_id       = var.client_id
+      username_claim  = var.username_claim
+      username_prefix = var.username_prefix
+      signing_algs    = var.signing_algs
+      required_claim  = var.required_claim
+      ca              = file(var.oidc_ca_filename)
+    }
+  }
+}
+```
+
+### IP filters
+
+```terraform
+terraform {
+  required_version = ">= 1.5"
+
+  required_providers {
+    infomaniak = {
+      source  = "Infomaniak/infomaniak"
+      version = "~> 1.0"
+    }
+  }
+}
+
+provider "infomaniak" {
+  token = var.infomaniak.token
+}
+
+resource "infomaniak_kaas" "create_kluster" {
+  public_cloud_id         = var.infomaniak.cloud_id
+  public_cloud_project_id = var.infomaniak.project_id
+
+  name               = var.cluster_name
+  pack_name          = var.cluster_type
+  kubernetes_version = var.cluster_version
+  region             = var.cluster_region
+
+  apiserver = {
+    ip_filters = var.ip_filters
+  }
+}
+```
+
+<!-- schema generated by tfplugindocs -->
 ## Schema
 
 ### Required
 
-- `public_cloud_id` (Integer) The id of the Public Cloud where KaaS is installed.
-- `public_cloud_project_id` (Integer) The id of the public cloud project where KaaS is installed.
-- `region` (String) Region where the instance live.
-- `pack_name` (String) The name of the pack corresponding the KaaS project.
-- `kubernetes_version` (String) The version of Kubernetes to use.
-- `name` (String) The name of the KaaS shown on the manager.
+- `kubernetes_version` (String) The version of Kubernetes associated with the KaaS being installed.
+- `name` (String) The name of the KaaS project.
+- `pack_name` (String) The name of the pack associated to the KaaS project.
+- `public_cloud_id` (Number) The id of the public cloud where KaaS is installed.
+- `public_cloud_project_id` (Number) The id of the public cloud project where KaaS is installed.
+- `region` (String) The region where the KaaS will reside.
 
-### Optional Configuration
+### Optional
 
-- `apiserver` (Object): The object to configure Kubernetes Apiserver settings. This configuration allows you to customize the behavior of the Apiserver, including audit logging and authentication settings.
-  - `ip_filters` (List): The whitelisted CIDRs allowed to access the Kubernetes API Server.
-  - `audit` (Object): The object to configure Kubernetes audit logs using [Kubernetes YAML resources](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/). Audit logs provide a record of all requests made to the Apiserver, and can be used for security and compliance purposes.
-    - `webhook_config` (File): The YAML file specifying the Webhook Config for audit logs. This file defines the endpoint where audit logs will be sent, and can be used to integrate with external logging and monitoring systems.
-    - `policy` (File): The YAML file defining the [Audit Policy](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/#audit-policy) for the cluster. This file specifies the types of events that will be audited, and the level of logging that will be performed.
-  - `oidc` (Object): The object to configure OpenID Connect (OIDC) for authentication in the Kubernetes Cluster using [Apiserver flags](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#configuring-the-api-server). OIDC provides a standardized way to authenticate users and services, and can be used to integrate with external identity providers.
-    - `issuer_url` (String): The OIDC issuer URL. This is the URL of the OIDC issuer, and is used to verify the authenticity of OIDC tokens.
-    - `client_id` (String): The OIDC client ID. This is the client ID of the OIDC application, and is used to identify the application to the OIDC issuer.
-    - `username_claim` (String): The claim in the OIDC token that contains the username. This claim is used to extract the username from the OIDC token, and can be used to authenticate users.
-    - `username_prefix` (String): The prefix to be added to the username. This prefix can be used to distinguish between different types of users, or to integrate with existing user management systems.
-    - `signing_algs` (String): The signing algorithms supported by the OIDC issuer. This specifies the algorithms that can be used to sign OIDC tokens, and can be used to ensure that tokens are properly verified.
-    - `required_claim` (String): A key=value pair that describes a required claim in the ID Token. If set, the claim is verified to be present in the ID Token with a matching value. Repeat this flag to specify multiple claims.
-    - `ca` (File): The OIDC CA Certificate file. This file contains the CA certificate used to verify the authenticity of OIDC tokens, and is used to establish trust with the OIDC issuer.
+- `apiserver` (Attributes) The object to configure Kubernetes Apiserver settings. This configuration allows you to customize the behavior of the Apiserver, including audit logging and authentication settings. (see [below for nested schema](#nestedatt--apiserver))
 
 ### Read-Only
 
-- `id` (Integer) A computed value representing the unique identifier for the architecture. Mandatory for acceptance testing.
-- `kubeconfig` (String, Sensitive) The Kubeconfig to access the Kluster.
+- `id` (Number) A computed value representing the unique identifier for the architecture. Mandatory for acceptance testing.
+- `kubeconfig` (String, Sensitive) The kubeconfig generated to access the KaaS project.
+
+<a id="nestedatt--apiserver"></a>
+### Nested Schema for `apiserver`
+
+Optional:
+
+- `audit` (Attributes) The object to configure Kubernetes audit logs using [Kubernetes YAML resources](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/). Audit logs provide a record of all requests made to the Apiserver, and can be used for security and compliance purposes. (see [below for nested schema](#nestedatt--apiserver--audit))
+- `ip_filters` (List of String) The whitelisted CIDRs allowed to access the Kubernetes API Server.
+- `oidc` (Attributes) The object to configure OpenID Connect (OIDC) for authentication in the Kubernetes Cluster using [Apiserver flags](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#configuring-the-api-server). OIDC provides a standardized way to authenticate users and services, and can be used to integrate with external identity providers. (see [below for nested schema](#nestedatt--apiserver--oidc))
+- `params` (Map of String) Map of Kubernetes Apiserver params in case the Terraform provider does not already abstract them.
+
+<a id="nestedatt--apiserver--audit"></a>
+### Nested Schema for `apiserver.audit`
+
+Optional:
+
+- `policy` (String) The YAML file defining the [Audit Policy](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/#audit-policy). This file specifies the types of events that will be audited, and the level of logging that will be performed.
+- `webhook_config` (String) The YAML file specifying the Webhook Config for audit logs. This file defines the endpoint where audit logs will be sent, and can be used to integrate with external logging and monitoring systems.
+
+
+<a id="nestedatt--apiserver--oidc"></a>
+### Nested Schema for `apiserver.oidc`
+
+Optional:
+
+- `ca` (String) The OIDC CA Certificate file. This file contains the CA certificate used to verify the authenticity of OIDC tokens, and is used to establish trust with the OIDC issuer.
+- `client_id` (String) The OIDC client ID. This is the ID of the OIDC application, and is used to identify the application to the OIDC issuer.
+- `groups_claim` (String) OIDC groups claim.
+- `groups_prefix` (String) OIDC groups prefix.
+- `issuer_url` (String) The OIDC issuer URL. This is the URL of the OIDC issuer, and is used to verify the authenticity of OIDC tokens.
+- `required_claim` (String) A key=value pair that describes a required claim in the ID Token. If set, the claim is verified to be present in the ID Token with a matching value. Repeat this flag to specify multiple claims.
+- `signing_algs` (String) The signing algorithms supported by the OIDC issuer. This specifies the algorithms that can be used to sign OIDC tokens, and can be used to ensure that tokens are properly verified.
+- `username_claim` (String) The claim in the OIDC token that contains the username. This claim is used to extract the username from the OIDC token, and can be used to authenticate users.
+- `username_prefix` (String) The prefix to be added to the username. This prefix can be used to distinguish between different types of users, or to integrate with existing user management systems.

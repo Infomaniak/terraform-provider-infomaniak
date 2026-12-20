@@ -8,7 +8,6 @@ import (
 	"strings"
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/dbaas"
-	"terraform-provider-infomaniak/internal/provider"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -62,11 +61,11 @@ func (r *dbaasBackupScheduleResource) Configure(ctx context.Context, req resourc
 		return
 	}
 
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			err.Error(),
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 		return
 	}
@@ -156,6 +155,7 @@ func (r *dbaasBackupScheduleResource) Update(ctx context.Context, req resource.U
 	)
 	if !ok && err == nil {
 		resp.Diagnostics.AddError("Unknown Backup Schedule error", "")
+		return
 	}
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -247,7 +247,7 @@ func (r *dbaasBackupScheduleResource) ImportState(ctx context.Context, req resou
 	if len(idParts) != 4 || idParts[0] == "" || idParts[1] == "" || idParts[2] == "" || idParts[3] == "" {
 		resp.Diagnostics.AddError(
 			"Unexpected Import Identifier",
-			fmt.Sprintf("Expected import identifier with format: public_cloud_id,public_cloud_project_id,id. Got: %q", req.ID),
+			fmt.Sprintf("Expected import identifier with format: public_cloud_id,public_cloud_project_id,dbaas_id,id. Got: %q", req.ID),
 		)
 		return
 	}

@@ -2,9 +2,8 @@ package dbaas
 
 import (
 	"context"
+	"fmt"
 	"terraform-provider-infomaniak/internal/apis"
-	"terraform-provider-infomaniak/internal/apis/dbaas"
-	"terraform-provider-infomaniak/internal/provider"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -33,11 +32,11 @@ func (d *dbaasDataSource) Configure(_ context.Context, req datasource.ConfigureR
 		return
 	}
 
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Data Source Configure Type",
-			err.Error(),
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 		return
 	}
@@ -65,22 +64,6 @@ type DBaasDataModel struct {
 	AllowedCIDRs types.List `tfsdk:"allowed_cidrs"`
 
 	EffectiveConfiguration types.Dynamic `tfsdk:"effective_configuration"`
-}
-
-func (data *DBaasDataModel) fill(obj *dbaas.DBaaS) {
-	data.Region = types.StringValue(obj.Region)
-	data.Name = types.StringValue(obj.Name)
-	data.PackName = types.StringValue(obj.Pack.Name)
-	data.Region = types.StringValue(obj.Region)
-	data.Type = types.StringValue(obj.Type)
-	data.Version = types.StringValue(obj.Version)
-	if obj.Connection != nil {
-		data.Host = types.StringValue(obj.Connection.Host)
-		data.Port = types.StringValue(obj.Connection.Port)
-		data.User = types.StringValue(obj.Connection.User)
-		data.Ca = types.StringValue(obj.Connection.Ca)
-	}
-	data.KubernetesIdentifier = types.StringValue(obj.KubernetesIdentifier)
 }
 
 // Schema defines the schema for the data source.
@@ -119,7 +102,7 @@ func (d *dbaasDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 	}
 
 	data.EffectiveConfiguration = newEffectiveConfig
-	data.fill(obj)
+	data = dbaasDataFromApi(obj, data)
 
 	filteredIps, err := d.client.DBaas.GetIpFilters(
 		data.PublicCloudId.ValueInt64(),

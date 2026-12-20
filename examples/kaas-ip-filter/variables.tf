@@ -30,12 +30,12 @@ variable "cluster_type" {
 variable "cluster_version" {
   description = "Cluster version"
   type        = string
-  default     = "1.31"
+  default     = "1.37"
 }
 
 variable "ip_filters" {
   description = "Allow only specific cidrs to access to control plane"
-  type = list(string)
+  type        = list(string)
   default = [
     "2.2.2.2/32",
     "192.168.0.0/24",

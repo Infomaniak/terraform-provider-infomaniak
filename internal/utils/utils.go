@@ -26,6 +26,10 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
 	local, d := ConvertDynamicObjectToTerraformMap(userDefined)
 	diags.Append(d...)
 
+	if diags.HasError() {
+		return types.DynamicNull(), types.DynamicNull(), diags
+	}
+
 	for incomingEffectiveKey, incomingEffectiveValue := range incomingFromApi {
 		_, localManagerUseKey := local[incomingEffectiveKey]
 		if localManagerUseKey {
@@ -39,11 +43,13 @@ func ObjectStateManager(ctx context.Context, newEffective types.Dynamic, stateEf
 			// The user changed the value from an other source than terraform
 			stateEffectiveTfValue, err := stateEffectiveValue.ToTerraformValue(ctx)
 			if err != nil {
-				diags.AddError("could not get terraform value", "could not get a state effective value")
+				diags.AddError("could not get terraform value", fmt.Sprintf("could not get a state effective value: %v", err))
+				return types.DynamicNull(), types.DynamicNull(), diags
 			}
 			incomingEffectiveTfValue, err := incomingEffectiveValue.ToTerraformValue(ctx)
 			if err != nil {
-				diags.AddError("could not get terraform value", "could not get an incoming from api effective value")
+				diags.AddError("could not get terraform value", fmt.Sprintf("could not get an incoming from api effective value: %v", err))
+				return types.DynamicNull(), types.DynamicNull(), diags
 			}
 			if !stateEffectiveTfValue.Equal(incomingEffectiveTfValue) {
 				local[incomingEffectiveKey] = incomingEffectiveValue
@@ -94,11 +100,13 @@ func ConvertDynamicObjectToMapAny(dyn types.Dynamic) (map[string]any, diag.Diagn
 	body, err := dynamic.ToJSON(dyn)
 	if err != nil {
 		diags.AddError("json error", fmt.Sprintf("could not convert dynamic to json: %v", err))
+		return nil, diags
 	}
 
 	err = json.Unmarshal(body, &converted)
 	if err != nil {
 		diags.AddError("json error", fmt.Sprintf("could not unmarshall json: %v", err))
+		return nil, diags
 	}
 
 	return converted, diags
@@ -137,9 +145,7 @@ func ConvertIntsToStrings(input map[string]any) map[string]any {
 		case uint, uint8, uint16, uint32, uint64, int, int8, int16, int32, int64, float32, float64:
 			output[key] = fmt.Sprint(typedValue)
 		case map[string]any:
-			newOutput := make(map[string]any)
-			ConvertIntsToStrings(typedValue)
-			output[key] = newOutput
+			output[key] = ConvertIntsToStrings(typedValue)
 		default:
 			output[key] = typedValue
 		}

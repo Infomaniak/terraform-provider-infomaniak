@@ -30,7 +30,7 @@ variable "cluster_type" {
 variable "cluster_version" {
   description = "Cluster version"
   type        = string
-  default     = "1.31"
+  default     = "1.37"
 }
 
 variable "pool_type" {
@@ -59,7 +59,7 @@ variable "pool_az" {
 
 variable "pool_labels" {
   description = "Pool instance custom labels"
-  type = map(string)
+  type        = map(string)
   default = {
     "node-role.kubernetes.io/worker" = "high"
   }

@@ -11,7 +11,6 @@ import (
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/dbaas"
 	"terraform-provider-infomaniak/internal/dynamic"
-	"terraform-provider-infomaniak/internal/provider"
 	dbaasmigration "terraform-provider-infomaniak/internal/services/dbaas/dbaas_migration"
 	"terraform-provider-infomaniak/internal/utils"
 	"time"
@@ -74,11 +73,11 @@ func (r *dbaasResource) Configure(ctx context.Context, req resource.ConfigureReq
 		return
 	}
 
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
 		resp.Diagnostics.AddError(
 			"Unexpected Resource Configure Type",
-			err.Error(),
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
 		)
 		return
 	}
@@ -114,17 +113,7 @@ func (r *dbaasResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 
-	input := &dbaas.DBaaS{
-		Project: dbaas.DBaaSProject{
-			PublicCloudId: data.PublicCloudId.ValueInt64(),
-			ProjectId:     data.PublicCloudProjectId.ValueInt64(),
-		},
-		Region:  data.Region.ValueString(),
-		Version: data.Version.ValueString(),
-		Type:    data.Type.ValueString(),
-		Name:    data.Name.ValueString(),
-		PackId:  chosenPack.Id,
-	}
+	input := dbaasToApi(data, chosenPack.Id)
 
 	// CreateDBaas API call logic
 	createInfos, err := r.client.DBaas.CreateDBaaS(input)
@@ -218,7 +207,7 @@ func (r *dbaasResource) Create(ctx context.Context, req resource.CreateRequest, 
 	}
 
 	data.EffectiveConfiguration = newEffectiveConfig
-	data.fill(dbaasObject)
+	data = dbaasFromApi(dbaasObject, data)
 	data.Password = types.StringValue(createInfos.RootPassword)
 
 	// Save data into Terraform state
@@ -303,7 +292,7 @@ func (r *dbaasResource) Read(ctx context.Context, req resource.ReadRequest, resp
 
 	state.EffectiveConfiguration = newEffectiveConfig
 
-	state.fill(dbaasObject)
+	state = dbaasFromApi(dbaasObject, state)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
@@ -327,18 +316,7 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	// Update API call logic
-	input := &dbaas.DBaaS{
-		Project: dbaas.DBaaSProject{
-			PublicCloudId: data.PublicCloudId.ValueInt64(),
-			ProjectId:     data.PublicCloudProjectId.ValueInt64(),
-		},
-		Id:      state.Id.ValueInt64(),
-		Name:    data.Name.ValueString(),
-		PackId:  chosenPackState.Id,
-		Region:  state.Region.ValueString(),
-		Version: state.Version.ValueString(),
-		Type:    state.Type.ValueString(),
-	}
+	input := r.prepareUpdateInput(state, data, chosenPackState.Id)
 
 	_, err = r.client.DBaas.UpdateDBaaS(input)
 	if err != nil {
@@ -364,6 +342,9 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 
 	cidrs := make([]string, 0, len(data.AllowedCIDRs.Elements()))
 	resp.Diagnostics.Append(data.AllowedCIDRs.ElementsAs(ctx, &cidrs, false)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	allowedCIDRs := dbaas.AllowedCIDRs{
 		IpFilters: cidrs,
 	}
@@ -375,6 +356,7 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	)
 	if !ok && err == nil {
 		resp.Diagnostics.AddError("Unknown IP filter error", "")
+		return
 	}
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -428,10 +410,20 @@ func (r *dbaasResource) Update(ctx context.Context, req resource.UpdateRequest, 
 	}
 
 	state.EffectiveConfiguration = newEffectiveConfig
-	state.fill(dbaasObject)
+	state = dbaasFromApi(dbaasObject, state)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+}
+
+func (r *dbaasResource) prepareUpdateInput(state, data DBaasModel, packID int64) *dbaas.DBaaS {
+	input := dbaasToApi(data, packID)
+	input.Id = state.Id.ValueInt64()
+	input.Region = state.Region.ValueString()
+	input.Version = state.Version.ValueString()
+	input.Type = state.Type.ValueString()
+
+	return input
 }
 
 func (r *dbaasResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -505,27 +497,6 @@ func (r *dbaasResource) getPackId(data DBaasModel, diagnostic *diag.Diagnostics)
 	return pack, nil
 }
 
-func (model *DBaasModel) fill(dbaas *dbaas.DBaaS) {
-	model.Id = types.Int64Value(dbaas.Id)
-	model.KubernetesIdentifier = types.StringValue(dbaas.KubernetesIdentifier)
-	model.Region = types.StringValue(dbaas.Region)
-	model.Type = types.StringValue(dbaas.Type)
-	model.Version = types.StringValue(dbaas.Version)
-	model.Name = types.StringValue(dbaas.Name)
-	model.PackName = types.StringValue(dbaas.Pack.Name)
-
-	if dbaas.Connection != nil {
-		model.Host = types.StringValue(dbaas.Connection.Host)
-		model.Port = types.StringValue(dbaas.Connection.Port)
-		model.User = types.StringValue(dbaas.Connection.User)
-		model.Ca = types.StringValue(dbaas.Connection.Ca)
-
-		if model.Password == types.StringNull() || model.Password == types.StringUnknown() {
-			model.Password = types.StringValue(dbaas.Connection.Password)
-		}
-	}
-}
-
 func refreshEffectiveConfiguration(apiClient dbaas.Api, publicCloudId, publicCloudProjectId, id int64) (types.Dynamic, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	effectiveSettings, err := apiClient.GetConfiguration(
@@ -541,13 +512,15 @@ func refreshEffectiveConfiguration(apiClient dbaas.Api, publicCloudId, publicClo
 		return types.DynamicNull(), diags
 	}
 
-	jsonEffectiveSettigs, err := json.Marshal(effectiveSettings)
+	jsonEffectiveSettings, err := json.Marshal(effectiveSettings)
 	if err != nil {
-		diags.AddError("could not marshall", "effective settings json marshall fail")
+		diags.AddError("could not marshal", fmt.Sprintf("could not marshal effective settings: %v", err))
+		return types.DynamicNull(), diags
 	}
-	dynamicObj, err := dynamic.FromJSONImplied(jsonEffectiveSettigs)
+	dynamicObj, err := dynamic.FromJSONImplied(jsonEffectiveSettings)
 	if err != nil {
-		diags.AddError("could not create dynamic object", "effective settings dynamic object from json creation failure")
+		diags.AddError("could not create dynamic object", fmt.Sprintf("could not create dynamic object from effective settings: %v", err))
+		return types.DynamicNull(), diags
 	}
 
 	return dynamicObj, diags
@@ -560,11 +533,17 @@ func hasObjectChanged(stateConfig, newConfig types.Dynamic) (bool, diag.Diagnost
 
 	newConfigMap, d := utils.ConvertDynamicObjectToMapAny(newConfig)
 	diags.Append(d...)
+	if diags.HasError() {
+		return false, diags
+	}
 
 	newConfigConverted := utils.ConvertIntsToStrings(newConfigMap)
 
 	stateConfigMap, d := utils.ConvertDynamicObjectToMapAny(stateConfig)
 	diags.Append(d...)
+	if diags.HasError() {
+		return false, diags
+	}
 
 	stateConfigConverted := utils.ConvertIntsToStrings(stateConfigMap)
 

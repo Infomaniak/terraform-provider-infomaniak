@@ -2,305 +2,187 @@ package utils_test
 
 import (
 	"context"
-
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
+	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"terraform-provider-infomaniak/internal/utils"
 )
 
-var _ = Describe("ObjectStateManager", func() {
-	var (
-		ctx context.Context
-	)
+func dynamicFromMap(t *testing.T, attrs map[string]attr.Value) types.Dynamic {
+	t.Helper()
 
-	BeforeEach(func() {
-		ctx = context.Background()
-	})
+	ctx := context.Background()
+	attrTypes := make(map[string]attr.Type, len(attrs))
+	for name, value := range attrs {
+		attrTypes[name] = value.Type(ctx)
+	}
 
-	Context("when there are no user defined settings", func() {
-		It("should return empty maps", func() {
-			newEffective := types.DynamicNull()
-			stateEffective := types.DynamicNull()
-			userDefined := types.DynamicNull()
+	object, diags := types.ObjectValue(attrTypes, attrs)
+	require.False(t, diags.HasError())
 
-			effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, newEffective, stateEffective, userDefined)
+	return types.DynamicValue(object)
+}
 
-			Expect(diags.HasError()).To(BeFalse())
-			Expect(effectiveMap.IsNull()).To(BeTrue())
-			Expect(localMap.IsNull()).To(BeTrue())
-		})
-	})
+func objectAttributes(t *testing.T, dynamic types.Dynamic) map[string]attr.Value {
+	t.Helper()
 
-	Context("when there are user defined settings that match API values", func() {
-		It("should preserve user defined settings", func() {
-			newEffectiveMap := map[string]attr.Value{
+	object, ok := dynamic.UnderlyingValue().(basetypes.ObjectValue)
+	require.True(t, ok)
+
+	return object.Attributes()
+}
+
+func TestObjectStateManagerNullInputs(t *testing.T) {
+	ctx := context.Background()
+
+	effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, types.DynamicNull(), types.DynamicNull(), types.DynamicNull())
+
+	require.False(t, diags.HasError())
+	assert.True(t, effectiveMap.IsNull())
+	assert.True(t, localMap.IsNull())
+}
+
+func TestObjectStateManager(t *testing.T) {
+	testCases := map[string]struct {
+		newEffective      map[string]attr.Value
+		stateEffective    map[string]attr.Value
+		userDefined       map[string]attr.Value
+		expectedLocal     map[string]attr.Value
+		expectedEffective map[string]attr.Value
+	}{
+		"preserves user defined settings that match API values": {
+			newEffective: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-			stateEffectiveMap := map[string]attr.Value{
+			},
+			stateEffective: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-			userDefinedMap := map[string]attr.Value{
+			},
+			userDefined: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-
-			newEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, newEffectiveMap)
-			newEffective := types.DynamicValue(newEffectiveObj)
-
-			stateEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, stateEffectiveMap)
-			stateEffective := types.DynamicValue(stateEffectiveObj)
-
-			userDefinedObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, userDefinedMap)
-			userDefined := types.DynamicValue(userDefinedObj)
-
-			effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, newEffective, stateEffective, userDefined)
-
-			Expect(diags.HasError()).To(BeFalse())
-
-			// Check localMap (userDefined)
-			localUnderlying := localMap.UnderlyingValue().(basetypes.ObjectValue)
-			localElements := localUnderlying.Attributes()
-			Expect(localElements).To(HaveLen(2))
-			Expect(localElements["setting1"]).To(Equal(types.StringValue("value1")))
-			Expect(localElements["setting2"]).To(Equal(types.StringValue("value2")))
-
-			// Check effectiveMap (stateEffective updated)
-			effectiveUnderlying := effectiveMap.UnderlyingValue().(basetypes.ObjectValue)
-			effectiveElements := effectiveUnderlying.Attributes()
-			Expect(effectiveElements).To(HaveLen(2))
-			Expect(effectiveElements["setting1"]).To(Equal(types.StringValue("value1")))
-			Expect(effectiveElements["setting2"]).To(Equal(types.StringValue("value2")))
-		})
-	})
-
-	Context("when API returns new values for user managed settings", func() {
-		It("should update user defined settings with API values", func() {
-			newEffectiveMap := map[string]attr.Value{
-				"setting1": types.StringValue("new_value1"), // Changed
+			},
+			expectedLocal: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-			stateEffectiveMap := map[string]attr.Value{
-				"setting1": types.StringValue("old_value1"), // Old value
+			},
+			expectedEffective: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-			userDefinedMap := map[string]attr.Value{
-				"setting1": types.StringValue("old_value1"), // User's old value
+			},
+		},
+		"updates user defined settings with new API values": {
+			newEffective: map[string]attr.Value{
+				"setting1": types.StringValue("new_value1"),
 				"setting2": types.StringValue("value2"),
-			}
-
-			newEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, newEffectiveMap)
-			newEffective := types.DynamicValue(newEffectiveObj)
-
-			stateEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, stateEffectiveMap)
-			stateEffective := types.DynamicValue(stateEffectiveObj)
-
-			userDefinedObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, userDefinedMap)
-			userDefined := types.DynamicValue(userDefinedObj)
-
-			effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, newEffective, stateEffective, userDefined)
-
-			Expect(diags.HasError()).To(BeFalse())
-
-			// Check localMap (userDefined) - should be updated with new API values
-			localUnderlying := localMap.UnderlyingValue().(basetypes.ObjectValue)
-			localElements := localUnderlying.Attributes()
-			Expect(localElements).To(HaveLen(2))
-			Expect(localElements["setting1"]).To(Equal(types.StringValue("new_value1"))) // Updated
-			Expect(localElements["setting2"]).To(Equal(types.StringValue("value2")))
-
-			// Check effectiveMap (stateEffective updated)
-			effectiveUnderlying := effectiveMap.UnderlyingValue().(basetypes.ObjectValue)
-			effectiveElements := effectiveUnderlying.Attributes()
-			Expect(effectiveElements).To(HaveLen(2))
-			Expect(effectiveElements["setting1"]).To(Equal(types.StringValue("new_value1"))) // Updated
-			Expect(effectiveElements["setting2"]).To(Equal(types.StringValue("value2")))
-		})
-	})
-
-	Context("when there are settings not managed by user", func() {
-		It("should preserve API values for non-user managed settings", func() {
-			newEffectiveMap := map[string]attr.Value{
-				"setting1": types.StringValue("value1"), // User managed
-				"setting2": types.StringValue("value2"), // Not user managed
-				"setting3": types.StringValue("value3"), // Not user managed
-			}
-			stateEffectiveMap := map[string]attr.Value{
+			},
+			stateEffective: map[string]attr.Value{
+				"setting1": types.StringValue("old_value1"),
+				"setting2": types.StringValue("value2"),
+			},
+			userDefined: map[string]attr.Value{
+				"setting1": types.StringValue("old_value1"),
+				"setting2": types.StringValue("value2"),
+			},
+			expectedLocal: map[string]attr.Value{
+				"setting1": types.StringValue("new_value1"),
+				"setting2": types.StringValue("value2"),
+			},
+			expectedEffective: map[string]attr.Value{
+				"setting1": types.StringValue("new_value1"),
+				"setting2": types.StringValue("value2"),
+			},
+		},
+		"preserves API values for non-user managed settings": {
+			newEffective: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
 				"setting3": types.StringValue("value3"),
-			}
-			userDefinedMap := map[string]attr.Value{
-				"setting1": types.StringValue("value1"), // Only this is user managed
-			}
-
-			newEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-				"setting3": types.StringType,
-			}, newEffectiveMap)
-			newEffective := types.DynamicValue(newEffectiveObj)
-
-			stateEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-				"setting3": types.StringType,
-			}, stateEffectiveMap)
-			stateEffective := types.DynamicValue(stateEffectiveObj)
-
-			userDefinedObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-			}, userDefinedMap)
-			userDefined := types.DynamicValue(userDefinedObj)
-
-			effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, newEffective, stateEffective, userDefined)
-
-			Expect(diags.HasError()).To(BeFalse())
-
-			// Check localMap (userDefined) - should only contain user managed settings
-			localUnderlying := localMap.UnderlyingValue().(basetypes.ObjectValue)
-			localElements := localUnderlying.Attributes()
-			Expect(localElements).To(HaveLen(1)) // Only setting1
-			Expect(localElements["setting1"]).To(Equal(types.StringValue("value1")))
-
-			// Check effectiveMap (stateEffective updated)
-			effectiveUnderlying := effectiveMap.UnderlyingValue().(basetypes.ObjectValue)
-			effectiveElements := effectiveUnderlying.Attributes()
-			Expect(effectiveElements).To(HaveLen(3)) // All settings
-			Expect(effectiveElements["setting1"]).To(Equal(types.StringValue("value1")))
-			Expect(effectiveElements["setting2"]).To(Equal(types.StringValue("value2")))
-			Expect(effectiveElements["setting3"]).To(Equal(types.StringValue("value3")))
-		})
-	})
-
-	Context("when user adds new settings that weren't previously managed", func() {
-		It("should include new user settings in the result", func() {
-			newEffectiveMap := map[string]attr.Value{
+			},
+			stateEffective: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-			stateEffectiveMap := map[string]attr.Value{
+				"setting3": types.StringValue("value3"),
+			},
+			userDefined: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
+			},
+			expectedLocal: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
+			},
+			expectedEffective: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-			}
-			userDefinedMap := map[string]attr.Value{
+				"setting3": types.StringValue("value3"),
+			},
+		},
+		"includes new user settings in the result": {
+			newEffective: map[string]attr.Value{
 				"setting1": types.StringValue("value1"),
 				"setting2": types.StringValue("value2"),
-				"setting3": types.StringValue("user_value3"), // New setting
-			}
+			},
+			stateEffective: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
+				"setting2": types.StringValue("value2"),
+			},
+			userDefined: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
+				"setting2": types.StringValue("value2"),
+				"setting3": types.StringValue("user_value3"),
+			},
+			expectedLocal: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
+				"setting2": types.StringValue("value2"),
+				"setting3": types.StringValue("user_value3"),
+			},
+			expectedEffective: map[string]attr.Value{
+				"setting1": types.StringValue("value1"),
+				"setting2": types.StringValue("value2"),
+			},
+		},
+		"updates both local and effective maps when the API changed the value outside Terraform": {
+			newEffective: map[string]attr.Value{
+				"setting1": types.StringValue("api_changed_value"),
+				"setting2": types.StringValue("value2"),
+			},
+			stateEffective: map[string]attr.Value{
+				"setting1": types.StringValue("terraform_value"),
+				"setting2": types.StringValue("value2"),
+			},
+			userDefined: map[string]attr.Value{
+				"setting2": types.StringValue("value2"),
+			},
+			expectedLocal: map[string]attr.Value{
+				"setting1": types.StringValue("api_changed_value"),
+				"setting2": types.StringValue("value2"),
+			},
+			expectedEffective: map[string]attr.Value{
+				"setting1": types.StringValue("api_changed_value"),
+				"setting2": types.StringValue("value2"),
+			},
+		},
+	}
 
-			newEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, newEffectiveMap)
-			newEffective := types.DynamicValue(newEffectiveObj)
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
 
-			stateEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, stateEffectiveMap)
-			stateEffective := types.DynamicValue(stateEffectiveObj)
+			effectiveMap, localMap, diags := utils.ObjectStateManager(
+				ctx,
+				dynamicFromMap(t, testCase.newEffective),
+				dynamicFromMap(t, testCase.stateEffective),
+				dynamicFromMap(t, testCase.userDefined),
+			)
 
-			userDefinedObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-				"setting3": types.StringType,
-			}, userDefinedMap)
-			userDefined := types.DynamicValue(userDefinedObj)
-
-			effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, newEffective, stateEffective, userDefined)
-
-			Expect(diags.HasError()).To(BeFalse())
-
-			// Check localMap (userDefined) - should include the new setting
-			localUnderlying := localMap.UnderlyingValue().(basetypes.ObjectValue)
-			localElements := localUnderlying.Attributes()
-			Expect(localElements).To(HaveLen(3))
-			Expect(localElements["setting1"]).To(Equal(types.StringValue("value1")))
-			Expect(localElements["setting2"]).To(Equal(types.StringValue("value2")))
-			Expect(localElements["setting3"]).To(Equal(types.StringValue("user_value3")))
-
-			// Check effectiveMap (stateEffective updated)
-			effectiveUnderlying := effectiveMap.UnderlyingValue().(basetypes.ObjectValue)
-			effectiveElements := effectiveUnderlying.Attributes()
-			Expect(effectiveElements).To(HaveLen(2)) // Only API known settings
-			Expect(effectiveElements["setting1"]).To(Equal(types.StringValue("value1")))
-			Expect(effectiveElements["setting2"]).To(Equal(types.StringValue("value2")))
+			require.False(t, diags.HasError())
+			assert.Equal(t, testCase.expectedLocal, objectAttributes(t, localMap))
+			assert.Equal(t, testCase.expectedEffective, objectAttributes(t, effectiveMap))
 		})
-	})
-
-	Context("when effective value changed from elsewhere (not from Terraform)", func() {
-		It("should update both effectiveMap and userDefined map", func() {
-			newEffectiveMap := map[string]attr.Value{
-				"setting1": types.StringValue("api_changed_value"), // Changed from API
-				"setting2": types.StringValue("value2"),
-			}
-			stateEffectiveMap := map[string]attr.Value{
-				"setting1": types.StringValue("terraform_value"), // Old value from Terraform
-				"setting2": types.StringValue("value2"),
-			}
-			userDefinedMap := map[string]attr.Value{
-				"setting2": types.StringValue("value2"),
-			}
-
-			newEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, newEffectiveMap)
-			newEffective := types.DynamicValue(newEffectiveObj)
-
-			stateEffectiveObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting1": types.StringType,
-				"setting2": types.StringType,
-			}, stateEffectiveMap)
-			stateEffective := types.DynamicValue(stateEffectiveObj)
-
-			userDefinedObj, _ := types.ObjectValue(map[string]attr.Type{
-				"setting2": types.StringType,
-			}, userDefinedMap)
-			userDefined := types.DynamicValue(userDefinedObj)
-
-			effectiveMap, localMap, diags := utils.ObjectStateManager(ctx, newEffective, stateEffective, userDefined)
-
-			Expect(diags.HasError()).To(BeFalse())
-
-			// Check localMap (userDefined) - should be updated with API changed value
-			localUnderlying := localMap.UnderlyingValue().(basetypes.ObjectValue)
-			localElements := localUnderlying.Attributes()
-			Expect(localElements).To(HaveLen(2))
-			Expect(localElements["setting1"]).To(Equal(types.StringValue("api_changed_value"))) // Updated
-			Expect(localElements["setting2"]).To(Equal(types.StringValue("value2")))
-
-			// Check effectiveMap (stateEffective updated) - should also be updated with API changed value
-			effectiveUnderlying := effectiveMap.UnderlyingValue().(basetypes.ObjectValue)
-			effectiveElements := effectiveUnderlying.Attributes()
-			Expect(effectiveElements).To(HaveLen(2))
-			Expect(effectiveElements["setting1"]).To(Equal(types.StringValue("api_changed_value"))) // Updated
-			Expect(effectiveElements["setting2"]).To(Equal(types.StringValue("value2")))
-		})
-	})
-})
+	}
+}

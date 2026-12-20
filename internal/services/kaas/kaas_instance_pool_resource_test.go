@@ -3,6 +3,7 @@ package kaas
 import (
 	"fmt"
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/kaas"
 	mockKaas "terraform-provider-infomaniak/internal/apis/kaas/mock"
 	"terraform-provider-infomaniak/internal/provider"
@@ -16,7 +17,7 @@ import (
 func TestKaasInstancePoolResource_Config(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"resource.kaas_instance_pool.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "resource_kaas_instance_pool_good.tf"),
@@ -31,7 +32,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.missing_flavor_name": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_missing_flavor_name.tf"),
@@ -40,7 +41,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.missing_kaas_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_missing_kaas_id.tf"),
@@ -49,7 +50,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.missing_max_instances": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_missing_max_instances.tf"),
@@ -58,7 +59,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.missing_min_instances": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_missing_min_instances.tf"),
@@ -67,7 +68,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.missing_name": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_missing_name.tf"),
@@ -76,7 +77,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.missing_public_cloud_project_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_missing_public_cloud_project_id.tf"),
@@ -85,7 +86,7 @@ func TestKaasInstancePoolResource_Config(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.cant_specify_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_kaas_instance_pool_cant_specify_id.tf"),
@@ -107,7 +108,7 @@ func TestKaasInstancePoolResource_Plan(t *testing.T) {
 
 	testCases := map[string]resource.TestCase{
 		"resource.kaas_instance_pool.no_changes": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("plan", "resource_kaas_instance_pool_test_no_changes.tf"),
@@ -123,7 +124,7 @@ func TestKaasInstancePoolResource_Plan(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.change_kaas_id_causes_replace": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("plan", "resource_kaas_instance_pool_test_change_kaas_id_1.tf"),
@@ -139,7 +140,7 @@ func TestKaasInstancePoolResource_Plan(t *testing.T) {
 			},
 		},
 		"resource.kaas_instance_pool.change_public_cloud_project_id_causes_error": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("plan", "resource_kaas_instance_pool_test_change_public_cloud_project_id_1.tf"),
@@ -219,7 +220,7 @@ func TestKaasInstancePoolResource_Import(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		IsUnitTest:               true,
-		ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 		Steps: []resource.TestStep{
 			{
 				ResourceName:  "infomaniak_kaas_instance_pool.instance_pool",

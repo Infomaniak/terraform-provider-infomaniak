@@ -48,7 +48,7 @@ func (c *Client) MustGetPackFromId(id int64) *kaas.KaasPack {
 }
 
 func (c *Client) GetVersions() ([]string, error) {
-	return []string{"1.29", "1.30", "1.31"}, nil
+	return []string{"1.32", "1.33", "1.34", "1.35", "1.36", "1.37"}, nil
 }
 
 func (c *Client) GetKaas(publicCloudId int64, publicCloudProjectId int64, kaasId int64) (*kaas.Kaas, error) {

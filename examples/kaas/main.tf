@@ -34,5 +34,5 @@ resource "infomaniak_kaas_instance_pool" "create_instance_pool_1" {
   max_instances     = var.pool_max
   availability_zone = var.pool_az
 
-  labels            = var.pool_labels
+  labels = var.pool_labels
 }

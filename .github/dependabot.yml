@@ -1,0 +1,47 @@
+version: 2
+updates:
+  - package-ecosystem: "gomod"
+    directories:
+      - "/"
+      - "/tools"
+    allow:
+      - dependency-type: "all"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "03:00"
+    cooldown:
+      default-days: 7
+    groups:
+      all:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      all-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "03:00"
+    cooldown:
+      default-days: 7
+    groups:
+      all:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      all-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "chore"
+      include: "scope"

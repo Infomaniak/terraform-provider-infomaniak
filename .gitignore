@@ -1,5 +1,41 @@
-.tests
-.idea
-.DS_Store
-terraform.log
-reports
+# Allowlisting gitignore template for GO projects prevents us
+# from adding various unwanted local files, such as generated
+# files, developer configurations or IDE-specific files etc.
+#
+# Recommended: Go.AllowList.gitignore
+
+# Ignore everything
+*
+
+# But not these files...
+!/.gitignore
+
+# Go sources (root module and nested tools/ module)
+!*.go
+!go.mod
+!go.sum
+
+# Documentation and generated docs
+!*.md
+!*.tmpl
+
+# Static assets (README logo)
+!docs/static/img/*.png
+
+# Terraform: examples and test fixtures
+!*.tf
+
+# CI, task runner and tooling config
+!*.yml
+!*.yaml
+!*.sh
+
+# One-off root files
+!LICENSE
+!.envrc
+!cliff.toml
+!sonar-project.properties
+!terraform-registry-manifest.json
+
+# ...even if they are in subdirectories
+!*/

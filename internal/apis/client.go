@@ -11,6 +11,7 @@ import (
 	mock_kaas "terraform-provider-infomaniak/internal/apis/kaas/mock"
 
 	implem_domain "terraform-provider-infomaniak/internal/apis/domain/implementation"
+	mock_domain "terraform-provider-infomaniak/internal/apis/domain/mock"
 
 	"terraform-provider-infomaniak/internal/apis/publiccloud"
 	implem_publiccloud "terraform-provider-infomaniak/internal/apis/publiccloud/implementation"
@@ -29,6 +30,7 @@ type Client struct {
 func NewMockClient() *Client {
 	return &Client{
 		Kaas:        mock_kaas.New(),
+		Domain:      mock_domain.New(),
 		DBaas:       mock_dbaas.New(),
 		PublicCloud: mock_publiccloud.New(),
 	}

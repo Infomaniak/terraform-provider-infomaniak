@@ -30,7 +30,9 @@ func (a *Apiserver) MarshalJSON() ([]byte, error) {
 		paramBytes = []byte("{}")
 	}
 	paramsMap := make(map[string]string)
-	json.Unmarshal(paramBytes, &paramsMap)
+	if err := json.Unmarshal(paramBytes, &paramsMap); err != nil {
+		return nil, err
+	}
 	nonSpecificMap := a.NonSpecificApiServerParams
 	res := make(map[string]string)
 	maps.Copy(res, paramsMap)

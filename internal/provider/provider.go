@@ -3,7 +3,9 @@ package provider
 import (
 	"context"
 	"os"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider/registry"
+	"terraform-provider-infomaniak/internal/utils"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/function"
@@ -38,13 +40,11 @@ type IkProvider struct {
 	// testing.
 	version string
 
-	ik *IkProviderData
-}
-
-// IkProviderData defines the data associated with the provider
-type IkProviderData struct {
-	Version types.String `tfsdk:"version"`
-	Data    *IkProviderModel
+	// client is the API client handed to every resource and data source
+	// through Configure. It is built from the provider configuration on
+	// first use, or set upfront by tests plugging a fake with
+	// NewWithClient.
+	client *apis.Client
 }
 
 type IkProviderModel struct {
@@ -60,20 +60,14 @@ func (p *IkProvider) Metadata(ctx context.Context, req provider.MetadataRequest,
 func (p *IkProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
-			"host": schema.StringAttribute{
-				Optional:            true,
-				Description:         "The base endpoint for Infomaniak's API (including scheme).",
-				MarkdownDescription: "The base endpoint for Infomaniak's API (including scheme).",
-			},
-			"token": schema.StringAttribute{
-				Required:            os.Getenv(INFOMANIAK_TOKEN) == "",
-				Optional:            os.Getenv(INFOMANIAK_TOKEN) != "",
-				Sensitive:           true,
-				Description:         "The token used for authenticating against Infomaniak's API.",
-				MarkdownDescription: "The token used for authenticating against Infomaniak's API.",
-			},
+			"host": utils.WithDescription(schema.StringAttribute{
+				Optional: true,
+			}, "The base endpoint for Infomaniak's API (including scheme)."),
+			"token": utils.WithDescription(schema.StringAttribute{
+				Optional:  true,
+				Sensitive: true,
+			}, "The token used for authenticating against Infomaniak's API."),
 		},
-		Description:         "Infomaniak's provider.",
 		MarkdownDescription: "Infomaniak's provider.",
 	}
 }
@@ -81,10 +75,10 @@ func (p *IkProvider) Schema(ctx context.Context, req provider.SchemaRequest, res
 func (p *IkProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	tflog.Debug(ctx, "Provider configuration started")
 
-	if p.ik != nil {
-		tflog.Debug(ctx, "Provider already present, skipping configuration")
-		resp.DataSourceData = p.ik
-		resp.ResourceData = p.ik
+	if p.client != nil {
+		tflog.Debug(ctx, "Provider already configured, skipping configuration")
+		resp.DataSourceData = p.client
+		resp.ResourceData = p.client
 		return
 	}
 
@@ -109,7 +103,7 @@ func (p *IkProvider) Configure(ctx context.Context, req provider.ConfigureReques
 		resp.Diagnostics.AddAttributeError(
 			path.Root("token"),
 			"Unknown Infomaniak API Token",
-			"The provider cannot create the Infomaniak API client as there is an unknown configuration value for the Infomaniak API username. "+
+			"The provider cannot create the Infomaniak API client as there is an unknown configuration value for the Infomaniak API token. "+
 				"Either target apply the source of the value first, set the value statically in the configuration, or use the INFOMANIAK_TOKEN environment variable.",
 		)
 	}
@@ -138,10 +132,10 @@ func (p *IkProvider) Configure(ctx context.Context, req provider.ConfigureReques
 
 	if token == "" {
 		resp.Diagnostics.AddAttributeError(
-			path.Root("username"),
-			"Missing Infomaniak API Username",
-			"The provider cannot create the Infomaniak API client as there is a missing or empty value for the Infomaniak API username. "+
-				"Set the username value in the configuration or use the INFOMANIAK_TOKEN environment variable. "+
+			path.Root("token"),
+			"Missing Infomaniak API Token",
+			"The provider cannot create the Infomaniak API client as there is a missing or empty value for the Infomaniak API token. "+
+				"Set the token value in the configuration or use the INFOMANIAK_TOKEN environment variable. "+
 				"If either is already set, ensure the value is not empty.",
 		)
 	}
@@ -150,13 +144,10 @@ func (p *IkProvider) Configure(ctx context.Context, req provider.ConfigureReques
 		return
 	}
 
-	p.ik = &IkProviderData{
-		Version: types.StringValue(p.version),
-		Data:    &data,
-	}
+	p.client = apis.NewClient(host, token, p.version)
 
-	resp.DataSourceData = p.ik
-	resp.ResourceData = p.ik
+	resp.DataSourceData = p.client
+	resp.ResourceData = p.client
 }
 
 func (p *IkProvider) Resources(ctx context.Context) []func() resource.Resource {
@@ -171,16 +162,33 @@ func (p *IkProvider) Functions(ctx context.Context) []func() function.Function {
 	return nil
 }
 
+// New returns a provider building its API client from the configuration.
 func New(version string) func() provider.Provider {
 	return func() provider.Provider {
-		return &IkProvider{
-			version: version,
-		}
+		return &IkProvider{version: version}
 	}
 }
 
+// NewWithClient returns a provider injecting the given client into every
+// resource and data source, bypassing the provider configuration. Tests use
+// it to build the provider with an explicit fake client, typically
+// apis.NewMockClient().
+func NewWithClient(version string, client *apis.Client) *IkProvider {
+	return &IkProvider{version: version, client: client}
+}
+
+// ProtoV6ProviderFactories returns the ProtoV6 provider factories serving a
+// provider that builds its client from the configuration.
 func ProtoV6ProviderFactories() map[string]func() (tfprotov6.ProviderServer, error) {
 	return map[string]func() (tfprotov6.ProviderServer, error){
 		"infomaniak": providerserver.NewProtocol6WithError(New("test")()),
+	}
+}
+
+// ProtoV6ProviderFactoriesWithClient returns the ProtoV6 provider factories
+// serving a provider built with an explicit client (see NewWithClient).
+func ProtoV6ProviderFactoriesWithClient(client *apis.Client) map[string]func() (tfprotov6.ProviderServer, error) {
+	return map[string]func() (tfprotov6.ProviderServer, error){
+		"infomaniak": providerserver.NewProtocol6WithError(NewWithClient("test", client)),
 	}
 }
