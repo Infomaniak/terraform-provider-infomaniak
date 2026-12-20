@@ -7,7 +7,6 @@ import (
 	"strings"
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/publiccloud"
-	"terraform-provider-infomaniak/internal/provider"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -16,10 +15,10 @@ import (
 )
 
 var (
-	_ resource.Resource                   = &publicCloudProjectResource{}
-	_ resource.ResourceWithConfigure      = &publicCloudProjectResource{}
-	_ resource.ResourceWithImportState    = &publicCloudProjectResource{}
-	_ resource.ResourceWithValidateConfig = &publicCloudProjectResource{}
+	_ resource.Resource                = &publicCloudProjectResource{}
+	_ resource.ResourceWithConfigure   = &publicCloudProjectResource{}
+	_ resource.ResourceWithImportState = &publicCloudProjectResource{}
+	_ resource.ResourceWithModifyPlan  = &publicCloudProjectResource{}
 )
 
 const projectCreateTimeout = 10 * time.Minute
@@ -62,9 +61,12 @@ func (r *publicCloudProjectResource) Configure(_ context.Context, req resource.C
 	if req.ProviderData == nil {
 		return
 	}
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
-		resp.Diagnostics.AddError("Unexpected Resource Configure Type", err.Error())
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
+		resp.Diagnostics.AddError(
+			"Unexpected Resource Configure Type",
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+		)
 		return
 	}
 	r.client = client
@@ -74,23 +76,31 @@ func (r *publicCloudProjectResource) Schema(_ context.Context, _ resource.Schema
 	resp.Schema = getPublicCloudProjectResourceSchema()
 }
 
-// ValidateConfig enforces the invite-vs-direct invariant: invite=true requires
-// user_email and forbids user_password; invite=false requires user_password.
-func (r *publicCloudProjectResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var cfg PublicCloudProjectResourceModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+// ModifyPlan enforces the invite-vs-direct invariant when the project is
+// about to be created: invite=true requires user_email and forbids
+// user_password; invite=false requires user_password. The bootstrap user fields
+// are only sent on creation, so nothing is required from an existing (e.g.
+// imported) project.
+func (r *publicCloudProjectResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// Only validate on creation: skip destroy plans and existing resources.
+	if req.Plan.Raw.IsNull() || !req.State.Raw.IsNull() {
+		return
+	}
+
+	var plan PublicCloudProjectResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	// Unknown values mean a referenced input — defer to apply.
-	if cfg.Invite.IsUnknown() || cfg.UserEmail.IsUnknown() || cfg.UserPassword.IsUnknown() {
+	if plan.Invite.IsUnknown() || plan.UserEmail.IsUnknown() || plan.UserPassword.IsUnknown() {
 		return
 	}
 
-	invite := cfg.Invite.ValueBool()
-	emailSet := !cfg.UserEmail.IsNull() && cfg.UserEmail.ValueString() != ""
-	passwordSet := !cfg.UserPassword.IsNull() && cfg.UserPassword.ValueString() != ""
+	invite := plan.Invite.ValueBool()
+	emailSet := plan.UserEmail.ValueString() != ""
+	passwordSet := plan.UserPassword.ValueString() != ""
 
 	if invite {
 		if !emailSet {
@@ -103,12 +113,10 @@ func (r *publicCloudProjectResource) ValidateConfig(ctx context.Context, req res
 				"Unexpected user_password",
 				"`user_password` must not be set when `invite = true`; the invited user picks their own password.")
 		}
-	} else {
-		if !passwordSet {
-			resp.Diagnostics.AddAttributeError(path.Root("user_password"),
-				"Missing user_password",
-				"`user_password` is required when `invite = false` (direct creation of the bootstrap user).")
-		}
+	} else if !passwordSet {
+		resp.Diagnostics.AddAttributeError(path.Root("user_password"),
+			"Missing user_password",
+			"`user_password` is required when `invite = false` (direct creation of the bootstrap user).")
 	}
 }
 
@@ -127,30 +135,45 @@ func (r *publicCloudProjectResource) Create(ctx context.Context, req resource.Cr
 		Invite:          plan.Invite.ValueBool(),
 	}
 
-	id, err := r.client.PublicCloud.CreateProject(plan.PublicCloudId.ValueInt64(), input)
+	publicCloudId := plan.PublicCloudId.ValueInt64()
+
+	id, err := r.client.PublicCloud.CreateProject(ctx, publicCloudId, input)
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to create Public Cloud project", err.Error())
 		return
 	}
 
+	// Persist the id before waiting: if the wait fails or times out, the
+	// project exists server-side and must stay tracked in state.
+	plan.Id = types.Int64Value(id)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	if err := publiccloud.WaitForStatusOk(ctx, func() (string, error) {
-		p, e := r.client.PublicCloud.GetProject(plan.PublicCloudId.ValueInt64(), id)
+		p, e := r.client.PublicCloud.GetProject(publicCloudId, id)
 		if e != nil {
 			return "", e
 		}
 		return p.Status, nil
 	}, projectCreateTimeout); err != nil {
-		resp.Diagnostics.AddError("Project did not reach ok status", err.Error())
+		resp.Diagnostics.AddError(
+			"Project did not reach ok status",
+			fmt.Sprintf("Project %d was created in Public Cloud %d but did not become ready: %s", id, publicCloudId, err),
+		)
 		return
 	}
 
-	obj, err := r.client.PublicCloud.GetProject(plan.PublicCloudId.ValueInt64(), id)
+	obj, err := r.client.PublicCloud.GetProject(publicCloudId, id)
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to refresh project after create", err.Error())
+		resp.Diagnostics.AddError(
+			"Unable to refresh project after create",
+			fmt.Sprintf("Project %d was created in Public Cloud %d but could not be read back: %s", id, publicCloudId, err),
+		)
 		return
 	}
 
-	plan.Id = types.Int64Value(id)
 	fillProjectResourceModel(&plan, obj)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -173,20 +196,25 @@ func (r *publicCloudProjectResource) Read(ctx context.Context, req resource.Read
 }
 
 func (r *publicCloudProjectResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan PublicCloudProjectResourceModel
+	var plan, state PublicCloudProjectResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	input := &publiccloud.Project{
-		Id:            plan.Id.ValueInt64(),
-		PublicCloudId: plan.PublicCloudId.ValueInt64(),
-		Name:          plan.Name.ValueString(),
-	}
-	if err := r.client.PublicCloud.UpdateProject(input); err != nil {
-		resp.Diagnostics.AddError("Unable to update Public Cloud project", err.Error())
-		return
+	// Only `name` is PATCH-able. Other in-place changes (e.g. `invite` set on
+	// an imported project) are state-only and need no API call.
+	if !plan.Name.Equal(state.Name) {
+		input := &publiccloud.Project{
+			Id:            plan.Id.ValueInt64(),
+			PublicCloudId: plan.PublicCloudId.ValueInt64(),
+			Name:          plan.Name.ValueString(),
+		}
+		if err := r.client.PublicCloud.UpdateProject(ctx, input); err != nil {
+			resp.Diagnostics.AddError("Unable to update Public Cloud project", err.Error())
+			return
+		}
 	}
 
 	obj, err := r.client.PublicCloud.GetProject(plan.PublicCloudId.ValueInt64(), plan.Id.ValueInt64())
@@ -206,7 +234,7 @@ func (r *publicCloudProjectResource) Delete(ctx context.Context, req resource.De
 		return
 	}
 
-	if err := r.client.PublicCloud.DeleteProject(state.PublicCloudId.ValueInt64(), state.Id.ValueInt64()); err != nil {
+	if err := r.client.PublicCloud.DeleteProject(ctx, state.PublicCloudId.ValueInt64(), state.Id.ValueInt64()); err != nil {
 		resp.Diagnostics.AddError("Unable to delete Public Cloud project", err.Error())
 		return
 	}

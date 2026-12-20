@@ -16,5 +16,4 @@ func Register() {
 	registry.RegisterDataSource(NewPublicCloudProjectDataSource)
 	registry.RegisterDataSource(NewPublicCloudUserDataSource)
 	registry.RegisterDataSource(NewPublicCloudOpenrcDataSource)
-	registry.RegisterDataSource(NewPublicCloudUserAuthenticationDataSource)
 }

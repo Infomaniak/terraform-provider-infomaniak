@@ -3,6 +3,7 @@ package publiccloud
 import (
 	"fmt"
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/publiccloud"
 	mockPublicCloud "terraform-provider-infomaniak/internal/apis/publiccloud/mock"
 	"terraform-provider-infomaniak/internal/provider"
@@ -15,7 +16,7 @@ import (
 func TestPublicCloudResource_Schema(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"resource.public_cloud.create_is_rejected": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_public_cloud_create_rejected.tf"),
@@ -23,8 +24,17 @@ func TestPublicCloudResource_Schema(t *testing.T) {
 				},
 			},
 		},
+		"resource.public_cloud.customer_name_too_long": {
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
+			Steps: []resource.TestStep{
+				{
+					Config:      test.MustGetTestFile("schema", "resource_public_cloud_customer_name_too_long.tf"),
+					ExpectError: regexp.MustCompile(`string length must be between 2 and 40`),
+				},
+			},
+		},
 		"resource.public_cloud.cant_specify_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "resource_public_cloud_cant_specify_id.tf"),
@@ -61,7 +71,7 @@ func TestPublicCloudResource_Import(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		IsUnitTest:               true,
-		ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+		ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 		Steps: []resource.TestStep{
 			{
 				ResourceName:  "infomaniak_public_cloud.this",

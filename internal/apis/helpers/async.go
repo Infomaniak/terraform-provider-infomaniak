@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -12,8 +13,8 @@ import (
 const EndpointAsyncTask = "/1/async/tasks/{task_uuid}"
 
 // AsyncResponse is the wire envelope returned by an endpoint known to be
-// asynchronous: `data` is always a task UUID. Use it as the SetResult/SetError
-// target on the initiating request, then pass it to ResolveAsync.
+// asynchronous: `data` is always a task UUID. Use it as the
+// SetResult/SetResultError target on the initiating request, then pass it to ResolveAsync.
 type AsyncResponse = NormalizedApiResponse[string]
 
 // AsyncTask is the payload of GET /1/async/tasks/{uuid}. When status reaches
@@ -37,9 +38,9 @@ type AsyncTask[R any] struct {
 //   - `result: "error"` -> returns the embedded ApiError.
 //   - any other envelope (including "success") -> returns an error: an
 //     async endpoint must not return a synchronous payload.
-func ResolveAsync[R any](client *resty.Client, resp *resty.Response, raw AsyncResponse, timeout time.Duration) (R, error) {
+func ResolveAsync[R any](ctx context.Context, client *resty.Client, resp *resty.Response, raw AsyncResponse, timeout time.Duration) (R, error) {
 	var zero R
-	if resp.IsError() {
+	if resp.IsStatusFailure() {
 		if raw.Error != nil {
 			return zero, raw.Error
 		}
@@ -48,7 +49,7 @@ func ResolveAsync[R any](client *resty.Client, resp *resty.Response, raw AsyncRe
 
 	switch raw.Result {
 	case "delayed", "asynchronous":
-		return PollAsyncTask[R](client, raw.Data, timeout)
+		return PollAsyncTask[R](ctx, client, raw.Data, timeout)
 	case "error":
 		if raw.Error != nil {
 			return zero, raw.Error
@@ -68,14 +69,15 @@ const (
 )
 
 // PollAsyncTask blocks until the task is executed (and returns its typed inner
-// data), fails, or the timeout fires. The poll interval ramps from 1s up to 5s.
-func PollAsyncTask[R any](client *resty.Client, taskUUID string, timeout time.Duration) (R, error) {
+// data), fails, the timeout fires or ctx is done. The poll interval ramps from
+// 1s up to 5s.
+func PollAsyncTask[R any](ctx context.Context, client *resty.Client, taskUUID string, timeout time.Duration) (R, error) {
 	var zero R
 	deadline := time.Now().Add(timeout)
 	interval := pollInitialInterval
 
 	for {
-		task, err := fetchAsyncTask[R](client, taskUUID)
+		task, err := fetchAsyncTask[R](ctx, client, taskUUID)
 		if err != nil {
 			return zero, err
 		}
@@ -85,7 +87,11 @@ func PollAsyncTask[R any](client *resty.Client, taskUUID string, timeout time.Du
 		if time.Now().After(deadline) {
 			return zero, fmt.Errorf("timeout waiting for task %s (last status=%q)", taskUUID, task.Status)
 		}
-		time.Sleep(interval)
+		select {
+		case <-ctx.Done():
+			return zero, ctx.Err()
+		case <-time.After(interval):
+		}
 		if interval < pollMaxInterval {
 			interval += 1 * time.Second
 		}
@@ -94,21 +100,28 @@ func PollAsyncTask[R any](client *resty.Client, taskUUID string, timeout time.Du
 
 // fetchAsyncTask issues a single GET on the polling endpoint and returns the
 // decoded task, normalising HTTP- and envelope-level errors into Go errors.
-func fetchAsyncTask[R any](client *resty.Client, taskUUID string) (*AsyncTask[R], error) {
+func fetchAsyncTask[R any](ctx context.Context, client *resty.Client, taskUUID string) (*AsyncTask[R], error) {
 	var env NormalizedApiResponse[*AsyncTask[R]]
 	resp, err := client.R().
+		SetContext(ctx).
 		SetPathParam("task_uuid", taskUUID).
 		SetResult(&env).
-		SetError(&env).
+		SetResultError(&env).
 		Get(EndpointAsyncTask)
 	if err != nil {
 		return nil, fmt.Errorf("poll task %s: %w", taskUUID, err)
 	}
-	if resp.IsError() {
+	if resp.IsStatusFailure() {
 		if env.Error != nil {
 			return nil, env.Error
 		}
 		return nil, fmt.Errorf("poll task %s: HTTP %d", taskUUID, resp.StatusCode())
+	}
+	if env.IsFailure() {
+		if env.Error != nil {
+			return nil, env.Error
+		}
+		return nil, fmt.Errorf("poll task %s: envelope error without details", taskUUID)
 	}
 	if env.Data == nil {
 		return nil, fmt.Errorf("poll task %s: empty data", taskUUID)
@@ -127,8 +140,11 @@ func interpretAsyncTask[R any](task *AsyncTask[R], taskUUID string) (R, bool, er
 		if inner.Error != nil {
 			return zero, true, inner.Error
 		}
-		if inner.Result == "error" {
+		if inner.IsFailure() {
 			return zero, true, fmt.Errorf("task %s finished with error", taskUUID)
+		}
+		if inner.Result != "success" {
+			return zero, true, fmt.Errorf("task %s finished with unexpected result %q", taskUUID, inner.Result)
 		}
 		return inner.Data, true, nil
 	case "failed", "error":

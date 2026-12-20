@@ -7,7 +7,6 @@ import (
 	"strings"
 	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/apis/publiccloud"
-	"terraform-provider-infomaniak/internal/provider"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -16,10 +15,10 @@ import (
 )
 
 var (
-	_ resource.Resource                   = &publicCloudUserResource{}
-	_ resource.ResourceWithConfigure      = &publicCloudUserResource{}
-	_ resource.ResourceWithImportState    = &publicCloudUserResource{}
-	_ resource.ResourceWithValidateConfig = &publicCloudUserResource{}
+	_ resource.Resource                = &publicCloudUserResource{}
+	_ resource.ResourceWithConfigure   = &publicCloudUserResource{}
+	_ resource.ResourceWithImportState = &publicCloudUserResource{}
+	_ resource.ResourceWithModifyPlan  = &publicCloudUserResource{}
 )
 
 const userCreateTimeout = 5 * time.Minute
@@ -59,9 +58,12 @@ func (r *publicCloudUserResource) Configure(_ context.Context, req resource.Conf
 	if req.ProviderData == nil {
 		return
 	}
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
-		resp.Diagnostics.AddError("Unexpected Resource Configure Type", err.Error())
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
+		resp.Diagnostics.AddError(
+			"Unexpected Resource Configure Type",
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+		)
 		return
 	}
 	r.client = client
@@ -71,35 +73,37 @@ func (r *publicCloudUserResource) Schema(_ context.Context, _ resource.SchemaReq
 	resp.Schema = getPublicCloudUserResourceSchema()
 }
 
-// ValidateConfig enforces the invite-vs-direct invariant *at create time only*.
-// After creation, both fields are independently PATCH-able.
-func (r *publicCloudUserResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var cfg PublicCloudUserResourceModel
-	resp.Diagnostics.Append(req.Config.Get(ctx, &cfg)...)
+// ModifyPlan enforces the invite-vs-direct invariant when the user is about to
+// be created. After creation both fields are independently PATCH-able, and an
+// imported user has neither in state, so nothing is required from an existing
+// resource.
+func (r *publicCloudUserResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// Only validate on creation: skip destroy plans and existing resources.
+	if req.Plan.Raw.IsNull() || !req.State.Raw.IsNull() {
+		return
+	}
+
+	var plan PublicCloudUserResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	if cfg.Invite.IsUnknown() || cfg.Email.IsUnknown() || cfg.Password.IsUnknown() {
+	// Unknown values mean a referenced input — defer to apply.
+	if plan.Invite.IsUnknown() || plan.Email.IsUnknown() || plan.Password.IsUnknown() {
 		return
 	}
 
-	invite := cfg.Invite.ValueBool()
-	emailSet := !cfg.Email.IsNull() && cfg.Email.ValueString() != ""
-	passwordSet := !cfg.Password.IsNull() && cfg.Password.ValueString() != ""
-
-	if invite {
-		if !emailSet {
+	if plan.Invite.ValueBool() {
+		if plan.Email.ValueString() == "" {
 			resp.Diagnostics.AddAttributeError(path.Root("email"),
 				"Missing email",
 				"`email` is required when `invite = true` so Infomaniak can send the invitation.")
 		}
-	} else {
-		if !passwordSet {
-			resp.Diagnostics.AddAttributeError(path.Root("password"),
-				"Missing password",
-				"`password` is required when `invite = false` (direct user creation).")
-		}
+	} else if plan.Password.ValueString() == "" {
+		resp.Diagnostics.AddAttributeError(path.Root("password"),
+			"Missing password",
+			"`password` is required when `invite = false` (direct user creation).")
 	}
 }
 
@@ -117,30 +121,46 @@ func (r *publicCloudUserResource) Create(ctx context.Context, req resource.Creat
 		Invite:      plan.Invite.ValueBool(),
 	}
 
-	id, err := r.client.PublicCloud.CreateUser(plan.PublicCloudId.ValueInt64(), plan.PublicCloudProjectId.ValueInt64(), input)
+	publicCloudId := plan.PublicCloudId.ValueInt64()
+	projectId := plan.PublicCloudProjectId.ValueInt64()
+
+	id, err := r.client.PublicCloud.CreateUser(ctx, publicCloudId, projectId, input)
 	if err != nil {
 		resp.Diagnostics.AddError("Unable to create Public Cloud user", err.Error())
 		return
 	}
 
+	// Persist the id before waiting: if the wait fails or times out, the user
+	// exists server-side and must stay tracked in state.
+	plan.Id = types.Int64Value(id)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	if err := publiccloud.WaitForStatusOk(ctx, func() (string, error) {
-		u, e := r.client.PublicCloud.GetUser(plan.PublicCloudId.ValueInt64(), plan.PublicCloudProjectId.ValueInt64(), id)
+		u, e := r.client.PublicCloud.GetUser(publicCloudId, projectId, id)
 		if e != nil {
 			return "", e
 		}
 		return u.Status, nil
 	}, userCreateTimeout); err != nil {
-		resp.Diagnostics.AddError("User did not reach ok status", err.Error())
+		resp.Diagnostics.AddError(
+			"User did not reach ok status",
+			fmt.Sprintf("User %d was created in project %d (Public Cloud %d) but did not become ready: %s", id, projectId, publicCloudId, err),
+		)
 		return
 	}
 
-	obj, err := r.client.PublicCloud.GetUser(plan.PublicCloudId.ValueInt64(), plan.PublicCloudProjectId.ValueInt64(), id)
+	obj, err := r.client.PublicCloud.GetUser(publicCloudId, projectId, id)
 	if err != nil {
-		resp.Diagnostics.AddError("Unable to refresh user after create", err.Error())
+		resp.Diagnostics.AddError(
+			"Unable to refresh user after create",
+			fmt.Sprintf("User %d was created in project %d (Public Cloud %d) but could not be read back: %s", id, projectId, publicCloudId, err),
+		)
 		return
 	}
 
-	plan.Id = types.Int64Value(id)
 	fillUserResourceModel(&plan, obj)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
@@ -181,9 +201,13 @@ func (r *publicCloudUserResource) Update(ctx context.Context, req resource.Updat
 		input.Password = plan.Password.ValueString()
 	}
 
-	if err := r.client.PublicCloud.UpdateUser(plan.PublicCloudId.ValueInt64(), plan.PublicCloudProjectId.ValueInt64(), plan.Id.ValueInt64(), input); err != nil {
-		resp.Diagnostics.AddError("Unable to update Public Cloud user", err.Error())
-		return
+	// Skip the PATCH when no API-side field changed (e.g. `invite` set on an
+	// imported user is a state-only change).
+	if *input != (publiccloud.UserUpdate{}) {
+		if err := r.client.PublicCloud.UpdateUser(ctx, plan.PublicCloudId.ValueInt64(), plan.PublicCloudProjectId.ValueInt64(), plan.Id.ValueInt64(), input); err != nil {
+			resp.Diagnostics.AddError("Unable to update Public Cloud user", err.Error())
+			return
+		}
 	}
 
 	obj, err := r.client.PublicCloud.GetUser(plan.PublicCloudId.ValueInt64(), plan.PublicCloudProjectId.ValueInt64(), plan.Id.ValueInt64())
@@ -203,7 +227,7 @@ func (r *publicCloudUserResource) Delete(ctx context.Context, req resource.Delet
 		return
 	}
 
-	if err := r.client.PublicCloud.DeleteUser(state.PublicCloudId.ValueInt64(), state.PublicCloudProjectId.ValueInt64(), state.Id.ValueInt64()); err != nil {
+	if err := r.client.PublicCloud.DeleteUser(ctx, state.PublicCloudId.ValueInt64(), state.PublicCloudProjectId.ValueInt64(), state.Id.ValueInt64()); err != nil {
 		resp.Diagnostics.AddError("Unable to delete Public Cloud user", err.Error())
 		return
 	}

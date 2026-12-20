@@ -2,6 +2,7 @@ package publiccloud
 
 import (
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider"
 	"terraform-provider-infomaniak/internal/test"
 	"testing"
@@ -12,7 +13,7 @@ import (
 func TestPublicCloudProjectDataSource_Schema(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"data_source.public_cloud_project.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "data_source_public_cloud_project_good.tf"),
@@ -25,7 +26,7 @@ func TestPublicCloudProjectDataSource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.public_cloud_project.missing_public_cloud_id": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_public_cloud_project_missing_public_cloud_id.tf"),

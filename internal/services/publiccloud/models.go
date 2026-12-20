@@ -89,14 +89,3 @@ type PublicCloudOpenrcModel struct {
 	Region               types.String `tfsdk:"region"`
 	Content              types.String `tfsdk:"content"`
 }
-
-// PublicCloudUserAuthenticationModel exposes an authentication file (e.g.
-// clouds.yaml) for a user.
-type PublicCloudUserAuthenticationModel struct {
-	PublicCloudId        types.Int64  `tfsdk:"public_cloud_id"`
-	PublicCloudProjectId types.Int64  `tfsdk:"public_cloud_project_id"`
-	PublicCloudUserId    types.Int64  `tfsdk:"public_cloud_user_id"`
-	Type                 types.String `tfsdk:"type"`
-	Region               types.String `tfsdk:"region"`
-	Content              types.String `tfsdk:"content"`
-}

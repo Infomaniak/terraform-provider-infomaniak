@@ -1,6 +1,7 @@
 package mock
 
 import (
+	"context"
 	"fmt"
 	"terraform-provider-infomaniak/internal/apis/publiccloud"
 	"time"
@@ -112,7 +113,7 @@ func (c *Client) GetProject(publicCloudId, projectId int64) (*publiccloud.Projec
 	return c.syntheticProject(publicCloudId, projectId), nil
 }
 
-func (c *Client) CreateProject(publicCloudId int64, input *publiccloud.ProjectCreate) (int64, error) {
+func (c *Client) CreateProject(_ context.Context, publicCloudId int64, input *publiccloud.ProjectCreate) (int64, error) {
 	if publicCloudId <= 0 {
 		return 0, fmt.Errorf("public cloud id must be > 0")
 	}
@@ -149,7 +150,7 @@ func (c *Client) CreateProject(publicCloudId int64, input *publiccloud.ProjectCr
 	return project.Id, nil
 }
 
-func (c *Client) UpdateProject(input *publiccloud.Project) error {
+func (c *Client) UpdateProject(_ context.Context, input *publiccloud.Project) error {
 	if input.PublicCloudId <= 0 || input.Id <= 0 {
 		return fmt.Errorf("public_cloud_id and project id must be > 0")
 	}
@@ -172,7 +173,7 @@ func (c *Client) UpdateProject(input *publiccloud.Project) error {
 	return updateCache(current)
 }
 
-func (c *Client) DeleteProject(publicCloudId, projectId int64) error {
+func (c *Client) DeleteProject(_ context.Context, publicCloudId, projectId int64) error {
 	if publicCloudId <= 0 || projectId <= 0 {
 		return fmt.Errorf("public_cloud_id and project id must be > 0")
 	}
@@ -217,7 +218,7 @@ func (c *Client) GetUser(publicCloudId, projectId, userId int64) (*publiccloud.U
 	return c.syntheticUser(publicCloudId, projectId, userId), nil
 }
 
-func (c *Client) CreateUser(publicCloudId, projectId int64, input *publiccloud.UserCreate) (int64, error) {
+func (c *Client) CreateUser(_ context.Context, publicCloudId, projectId int64, input *publiccloud.UserCreate) (int64, error) {
 	if publicCloudId <= 0 || projectId <= 0 {
 		return 0, fmt.Errorf("public_cloud_id and project_id must be > 0")
 	}
@@ -247,7 +248,7 @@ func (c *Client) CreateUser(publicCloudId, projectId int64, input *publiccloud.U
 	return user.Id, nil
 }
 
-func (c *Client) UpdateUser(publicCloudId, projectId, userId int64, input *publiccloud.UserUpdate) error {
+func (c *Client) UpdateUser(_ context.Context, publicCloudId, projectId, userId int64, input *publiccloud.UserUpdate) error {
 	if publicCloudId <= 0 || projectId <= 0 || userId <= 0 {
 		return fmt.Errorf("public_cloud_id, project_id and user_id must be > 0")
 	}
@@ -271,7 +272,7 @@ func (c *Client) UpdateUser(publicCloudId, projectId, userId int64, input *publi
 	return updateCache(current)
 }
 
-func (c *Client) DeleteUser(publicCloudId, projectId, userId int64) error {
+func (c *Client) DeleteUser(_ context.Context, publicCloudId, projectId, userId int64) error {
 	if publicCloudId <= 0 || projectId <= 0 || userId <= 0 {
 		return fmt.Errorf("public_cloud_id, project_id and user_id must be > 0")
 	}
@@ -306,17 +307,6 @@ func (c *Client) GetOpenrc(publicCloudId, projectId, userId int64, region string
 	}
 	return fmt.Sprintf("#!/usr/bin/env bash\n# mock openrc for cloud=%d project=%d user=%d region=%s\nexport OS_USERNAME=mock\n",
 		publicCloudId, projectId, userId, region), nil
-}
-
-func (c *Client) GetAuthentication(publicCloudId, projectId, userId int64, authType, region string) (string, error) {
-	if authType == "" {
-		return "", fmt.Errorf("authentication type is required")
-	}
-	if region == "" {
-		region = publiccloud.RegionPub1
-	}
-	return fmt.Sprintf("# mock %s auth file for cloud=%d project=%d user=%d region=%s\n",
-		authType, publicCloudId, projectId, userId, region), nil
 }
 
 func (c *Client) syntheticPublicCloud(id int64) *publiccloud.PublicCloud {

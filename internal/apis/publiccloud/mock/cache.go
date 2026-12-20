@@ -89,24 +89,24 @@ func init() {
 	gob.Register(&publiccloud.Project{})
 	gob.Register(&publiccloud.User{})
 
+	// The on-disk cache is best-effort: a missing, stale or unreadable file
+	// only means starting from an empty state.
 	stat, err := os.Stat(mockedApiStatePath)
-	if err == nil {
-		if time.Since(stat.ModTime()) > 24*time.Hour {
-			os.Remove(mockedApiStatePath)
-			return
-		}
+	if err != nil {
+		return
 	}
-
-	bdy, err := os.ReadFile(mockedApiStatePath)
-	if err == nil {
-		if err := json.Unmarshal(bdy, &mockedApiState); err != nil {
-			os.Remove(mockedApiStatePath)
-		}
+	if time.Since(stat.ModTime()) > 24*time.Hour {
+		_ = os.Remove(mockedApiStatePath)
 		return
 	}
 
-	if _, err := os.Create(mockedApiStatePath); err != nil {
-		panic(err)
+	bdy, err := os.ReadFile(mockedApiStatePath)
+	if err != nil {
+		return
+	}
+	if err := json.Unmarshal(bdy, &mockedApiState); err != nil {
+		mockedApiState = make(map[string][]byte)
+		_ = os.Remove(mockedApiStatePath)
 	}
 }
 
@@ -119,8 +119,9 @@ func saveCache() {
 	os.WriteFile(mockedApiStatePath, data, 0666)
 }
 
-// ResetCache wipes the in-memory cache. Tests call it from TestMain to keep
-// runs deterministic.
+// ResetCache wipes the in-memory cache and its on-disk copy. Tests call it
+// from TestMain to keep runs deterministic.
 func ResetCache() {
 	mockedApiState = make(map[string][]byte)
+	_ = os.Remove(mockedApiStatePath)
 }

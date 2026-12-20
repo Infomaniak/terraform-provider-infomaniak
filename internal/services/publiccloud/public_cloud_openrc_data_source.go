@@ -2,8 +2,8 @@ package publiccloud
 
 import (
 	"context"
+	"fmt"
 	"terraform-provider-infomaniak/internal/apis"
-	"terraform-provider-infomaniak/internal/provider"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -30,9 +30,12 @@ func (d *publicCloudOpenrcDataSource) Configure(_ context.Context, req datasourc
 	if req.ProviderData == nil {
 		return
 	}
-	client, err := provider.GetApiClient(req.ProviderData)
-	if err != nil {
-		resp.Diagnostics.AddError("Unexpected Data Source Configure Type", err.Error())
+	client, ok := req.ProviderData.(*apis.Client)
+	if !ok {
+		resp.Diagnostics.AddError(
+			"Unexpected Data Source Configure Type",
+			fmt.Sprintf("Expected *apis.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
+		)
 		return
 	}
 	d.client = client

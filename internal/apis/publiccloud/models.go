@@ -13,7 +13,7 @@ const (
 	StatusUpdating  = "updating"
 )
 
-// Region values accepted by the openrc / authentication endpoints.
+// Region values accepted by the openrc endpoint.
 const (
 	RegionPub1 = "pub1"
 	RegionPub2 = "pub2"

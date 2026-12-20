@@ -2,6 +2,7 @@ package publiccloud
 
 import (
 	"regexp"
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider"
 	"terraform-provider-infomaniak/internal/test"
 	"testing"
@@ -12,7 +13,7 @@ import (
 func TestPublicCloudOpenrcDataSource_Schema(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"data_source.public_cloud_openrc.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "data_source_public_cloud_openrc_good.tf"),
@@ -23,7 +24,7 @@ func TestPublicCloudOpenrcDataSource_Schema(t *testing.T) {
 			},
 		},
 		"data_source.public_cloud_openrc.invalid_region": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config:      test.MustGetTestFile("schema", "data_source_public_cloud_openrc_invalid_region.tf"),

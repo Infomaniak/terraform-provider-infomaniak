@@ -1,6 +1,7 @@
 package publiccloud
 
 import (
+	"terraform-provider-infomaniak/internal/apis"
 	"terraform-provider-infomaniak/internal/provider"
 	"terraform-provider-infomaniak/internal/test"
 	"testing"
@@ -11,7 +12,7 @@ import (
 func TestPublicCloudAccessesDataSource_Schema(t *testing.T) {
 	testCases := map[string]resource.TestCase{
 		"data_source.public_cloud_accesses.good": {
-			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactories(),
+			ProtoV6ProviderFactories: provider.ProtoV6ProviderFactoriesWithClient(apis.NewMockClient()),
 			Steps: []resource.TestStep{
 				{
 					Config: test.MustGetTestFile("schema", "data_source_public_cloud_accesses_good.tf"),
