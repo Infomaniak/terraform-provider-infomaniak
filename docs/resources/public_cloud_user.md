@@ -39,9 +39,9 @@ resource "infomaniak_public_cloud_user" "invited" {
 ### Optional
 
 - `description` (String) Free-form description. The API rejects values containing characters outside `[A-Za-z0-9 -_.]` and longer than 250 characters.
-- `email` (String, Sensitive) Email address. Required when `invite = true`. PATCH-able after creation.
-- `invite` (Boolean) If `true`, the user is created via invitation email instead of direct password creation. Forces replacement on change.
-- `password` (String, Sensitive) Password. Required when `invite = false`. PATCH-able after creation. Stored in state.
+- `email` (String, Sensitive) Email address. Required when creating with `invite = true`. PATCH-able after creation.
+- `invite` (Boolean) If `true`, the user is created via invitation email instead of direct password creation. Forces replacement on change, except on an imported resource where the creation mode is unknown.
+- `password` (String, Sensitive) Password. Required when creating with `invite = false`; optional on an imported user. PATCH-able after creation. Stored in state.
 
 ### Read-Only
 

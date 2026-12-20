@@ -8,20 +8,21 @@ variable "infomaniak" {
 }
 
 variable "cloud_customer_name" {
-  description = "Customer-defined name for the imported Public Cloud product."
+  description = "Customer-defined name for the imported Public Cloud product (2 to 40 characters)."
   type        = string
+  default     = "my-public-cloud"
 }
 
 variable "cloud_description" {
-  description = "Free-form description for the imported Public Cloud product."
+  description = "Free-form description for the imported Public Cloud product (at least 2 characters)."
   type        = string
-  default     = ""
+  default     = "Managed by Terraform"
 }
 
 variable "cloud_bill_reference" {
-  description = "Billing reference for the imported Public Cloud product."
+  description = "Billing reference for the imported Public Cloud product (at least 2 characters)."
   type        = string
-  default     = ""
+  default     = "PO-0001"
 }
 
 variable "project_name" {

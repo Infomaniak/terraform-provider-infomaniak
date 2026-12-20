@@ -39,10 +39,10 @@ resource "infomaniak_public_cloud_project" "invited" {
 
 ### Optional
 
-- `invite` (Boolean) If `true`, the bootstrap user is created via invitation email instead of direct password creation. Forces replacement on change.
+- `invite` (Boolean) If `true`, the bootstrap user is created via invitation email instead of direct password creation. Forces replacement on change, except on an imported resource where the creation mode is unknown.
 - `user_description` (String) Description applied to the bootstrap admin user. The API rejects values containing characters outside `[A-Za-z0-9 -_.]` and longer than 250 characters. Forces replacement.
-- `user_email` (String, Sensitive) Email address of the bootstrap admin user. Required when `invite = true`. Forces replacement.
-- `user_password` (String, Sensitive) Initial password for the bootstrap admin user. Required when `invite = false`. Stored in Terraform state (sensitive). Forces replacement.
+- `user_email` (String, Sensitive) Email address of the bootstrap admin user. Required when creating with `invite = true`. Only used at creation: leave it unset on an imported project. Forces replacement.
+- `user_password` (String, Sensitive) Initial password for the bootstrap admin user. Required when creating with `invite = false`. Only used at creation: leave it unset on an imported project. Stored in Terraform state (sensitive). Forces replacement.
 
 ### Read-Only
 

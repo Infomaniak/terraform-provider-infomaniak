@@ -27,9 +27,9 @@ resource "infomaniak_public_cloud" "this" {
 
 ### Optional
 
-- `bill_reference` (String) Billing reference set on the product. Minimum 2 characters; the API rejects empty values and once set the value cannot be cleared via PATCH.
-- `customer_name` (String) Customer-defined name for the Public Cloud product. Minimum 2 characters; the API rejects empty values.
-- `description` (String) Free-form description. Minimum 2 characters; the API rejects empty values.
+- `bill_reference` (String) Billing reference set on the product. Minimum 2 characters. The API rejects empty values and cannot clear this attribute once set: removing it from the configuration keeps the current value.
+- `customer_name` (String) Customer-defined name for the Public Cloud product. Between 2 and 40 characters. The API rejects empty values and cannot clear this attribute once set: removing it from the configuration keeps the current value.
+- `description` (String) Free-form description. Minimum 2 characters. The API rejects empty values and cannot clear this attribute once set: removing it from the configuration keeps the current value.
 
 ### Read-Only
 

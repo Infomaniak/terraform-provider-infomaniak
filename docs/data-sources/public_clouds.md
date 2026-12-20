@@ -4,16 +4,21 @@ page_title: "infomaniak_public_clouds Data Source - infomaniak"
 subcategory: ""
 description: |-
   Lists all Public Cloud products owned by the given account.
+  The account identifier can be read from the profile endpoint: curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/2/profile | jq '.data.preferences.account.current_account_id'.
 ---
 
 # infomaniak_public_clouds (Data Source)
 
 Lists all Public Cloud products owned by the given account.
 
+The account identifier can be read from the profile endpoint: `curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/2/profile | jq '.data.preferences.account.current_account_id'`.
+
 ## Example Usage
 
 ```terraform
-data "infomaniak_public_clouds" "all" {}
+data "infomaniak_public_clouds" "all" {
+  account_id = 1234
+}
 
 output "cloud_ids" {
   value = [for c in data.infomaniak_public_clouds.all.public_clouds : c.id]
@@ -25,7 +30,7 @@ output "cloud_ids" {
 
 ### Required
 
-- `account_id` (Number) Infomaniak account identifier. Discover it with `curl -s -H "Authorization: Bearer $INFOMANIAK_TOKEN" https://api.infomaniak.com/2/profile | jq '.data.preferences.account.current_account_id'`.
+- `account_id` (Number) Infomaniak account identifier. See the `infomaniak_public_clouds` data source for how to find it.
 
 ### Read-Only
 
